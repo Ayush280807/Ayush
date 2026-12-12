@@ -7,6 +7,13 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const A = () => (window.Guitar ? window.Guitar.audio : null);
   const sfx = (...a) => { const au = A(); if (au) au.blip(...a); };
+  /* block sounds: material follows the dimension (grass / netherrack / end stone) */
+  const BLOCK_MAT = { overworld: "grass", nether: "netherrack", end: "stone" };
+  const blockSound = (kind = "place") => {
+    const au = A(); if (!au || !au.block) return;
+    const dim = ["nether", "end"].find((c) => document.body.classList.contains(c)) || "overworld";
+    au.block(kind, BLOCK_MAT[dim]);
+  };
 
   /* ---------------- seeded random ---------------- */
   function rng(seed) {
@@ -292,7 +299,7 @@
       setTimeout(blink, 2500 + Math.random() * 3000);
     };
     setTimeout(blink, 2000);
-    c.addEventListener("click", () => { sfx(520, 0.08); advancement("👋", "Say Hi", "Poked Ayush's avatar"); });
+    c.addEventListener("click", () => { advancement("👋", "Say Hi", "Poked Ayush's avatar"); });
   }
 
   /* hearts & food */
@@ -300,7 +307,7 @@
     const h = $("#hearts"), f = $("#food");
     if (h) { h.innerHTML = "<span>❤️</span>".repeat(10); h.title = "Health 10/10 (sleep: debatable)"; }
     if (f) { f.innerHTML = "<span>🍗</span>".repeat(10); f.title = "Hunger 10/10 — always hungry to learn"; }
-    h?.addEventListener("click", () => { h.classList.remove("beat"); void h.offsetWidth; h.classList.add("beat"); sfx(780, 0.1, "triangle"); });
+    h?.addEventListener("click", () => { h.classList.remove("beat"); void h.offsetWidth; h.classList.add("beat"); });
   }
 
   /* =========================================================
@@ -352,7 +359,7 @@
     const tip = $("#hotbarTip");
     links.forEach((a, i) => {
       a.dataset.key = i + 1;
-      a.addEventListener("click", () => sfx(500 + i * 40, 0.05));
+      // click sound comes from blockClicks()
     });
     let tipT;
     const showTip = (name) => {
@@ -408,7 +415,7 @@
     const sp = $("#splash");
     let si = 0;
     const next = () => { si = (si + 1 + Math.floor(Math.random() * (SPLASHES.length - 1))) % SPLASHES.length; sp.textContent = SPLASHES[si]; };
-    if (sp) { next(); setInterval(next, 4000); $(".logo")?.addEventListener("click", () => { next(); sfx(880, 0.06); }); }
+    if (sp) { next(); setInterval(next, 4000); $(".logo")?.addEventListener("click", () => { next(); }); }
 
     const typed = $("#typed");
     const cmds = ["whoami", "cd projects/suryantra", "python packsmart_ai.py", "git push veridian-bank", "./guitar --song perfect", "unlock --skill next"];
@@ -544,7 +551,7 @@
           $$(".inv-slot.sel").forEach((x) => x.classList.remove("sel")); s.classList.add("sel");
         };
         s.addEventListener("mouseenter", show);
-        s.addEventListener("click", () => { show(); sfx(700, 0.05); });
+        s.addEventListener("click", () => { show(); });
       }
       grid.appendChild(s);
     }
@@ -601,6 +608,18 @@
     }, 1400);
   }
 
+  /* "place block" sound for every button, link and clickable card.
+     Skipped where something already makes its own sound (guitar, pets, dimension travel). */
+  function blockClicks() {
+    const CLICKABLE = "a, button, .inv-slot, .road-card, .road-final, .trophy, .cert, .hobby, .proj-card, #avatar, .hearts, .logo";
+    const OWN_SOUND = ".guitar, .guitar-controls, #dims, #portal, #soundBtn, .pet, #creeperBtn";
+    document.addEventListener("click", (e) => {
+      const el = e.target.closest(CLICKABLE);
+      if (!el || el.closest(OWN_SOUND)) return;
+      blockSound("place");
+    });
+  }
+
   /* block-break particles when clicking empty background */
   function clickParticles() {
     document.addEventListener("click", (e) => {
@@ -613,7 +632,7 @@
         end: onGround ? ENDSTONE : ["#d9a6ff", "#a855ff", "#ffffff", "#5b1fa8"],
       }[dimension];
       particles(e.clientX, e.clientY, colors, 10);
-      sfx(200 + Math.random() * 120, 0.04, "square", 0.04);
+      blockSound("break");
     });
   }
 
@@ -681,7 +700,7 @@
         const act = (e) => {
           if (e.target.closest("a")) return;
           const r = card.getBoundingClientRect();
-          if (status === "done") { sfx(880, 0.08, "triangle"); particles(r.left + 40, r.top + r.height / 2, ["#55ff55", "#ffd83d", "#fff"], 12); }
+          if (status === "done") { particles(r.left + 40, r.top + r.height / 2, ["#55ff55", "#ffd83d", "#fff"], 12); }
           else if (status === "progress") toastMsg("⏳", "Working on it!", a.title);
           else toastMsg("🔒", "Not unlocked yet", `Step ${a.n}: ${a.title}`);
         };
@@ -717,7 +736,7 @@
       $$("#advFilters button").forEach((x) => x.classList.toggle("on", x === b));
       const f = b.dataset.filter;
       $$(".road-group", road).forEach((g) => { g.style.display = f === "all" || g.dataset.status === f ? "" : "none"; });
-      sfx(600, 0.04);
+      // (click sound from blockClicks)
     }));
   }
 
@@ -766,7 +785,7 @@
         d.classList.remove("shine"); void d.offsetWidth; d.classList.add("shine");
         const r = d.getBoundingClientRect();
         particles(r.left + r.width / 2, r.top + 30, ["#ffd83d", "#fff39a", "#ffffff", "#c99a12"], 14);
-        sfx(1047, 0.12, "triangle", 0.07);
+        // (click sound from blockClicks)
       });
       shelf.appendChild(d);
     });
@@ -815,7 +834,7 @@
           navigator.clipboard?.writeText(value).then(() => {
             e.target.textContent = "✅"; setTimeout(() => (e.target.textContent = "📋"), 1200);
           });
-          sfx(900, 0.05);
+          // (click sound from blockClicks)
         });
         ul.appendChild(li);
       });
@@ -1034,6 +1053,7 @@ Type <span class="cmd">help</span> to see what you can do. Use ↑/↓ for histo
     observeSections();
     f3();
     clickParticles();
+    blockClicks();
     terminal();
     $("#creeperBtn")?.addEventListener("click", (e) => creeper(e.currentTarget));
     setTimeout(() => advancement("🌍", "Welcome to Ayush's World", "Spawned on the portfolio"), 900);

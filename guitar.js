@@ -112,6 +112,50 @@
       o.start(); o.stop(ctx.currentTime + dur + 0.02);
     },
 
+    /**
+     * Minecraft-style block sound, synthesised (no audio files).
+     * kind: "place" = one solid thud, "break" = a few gritty crunches.
+     * mat:  "grass" (Overworld), "netherrack" (Nether), "stone" (End), "wood".
+     */
+    block(kind = "place", mat = "grass") {
+      const ctx = this.ensure(); if (!ctx) return;
+      const M = {
+        grass:      { f: 700,  q: 0.7, crunch: 0.10, thump: 110 },
+        netherrack: { f: 1100, q: 0.9, crunch: 0.16, thump: 95 },
+        stone:      { f: 1700, q: 1.4, crunch: 0.06, thump: 150 },
+        wood:       { f: 520,  q: 2.2, crunch: 0.04, thump: 180 },
+      }[mat] || { f: 700, q: 0.7, crunch: 0.1, thump: 110 };
+      const sr = ctx.sampleRate, t0 = ctx.currentTime + 0.005;
+      const hits = kind === "break" ? 3 : 1;
+      for (let h = 0; h < hits; h++) {
+        const at = t0 + h * (0.05 + Math.random() * 0.02);
+        const dur = kind === "break" ? 0.075 : 0.12;
+        const len = Math.floor(sr * dur);
+        const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const n = Math.random() * 2 - 1;
+          const grit = Math.random() < M.crunch ? n * 2.2 : n * 0.7; // sparse crackles = "crunch"
+          d[i] = grit * Math.pow(1 - i / len, kind === "break" ? 2.2 : 3.5);
+        }
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        src.playbackRate.value = 0.85 + Math.random() * 0.3;            // every click sounds a little different
+        const bp = ctx.createBiquadFilter(); bp.type = "bandpass";
+        bp.frequency.value = M.f * (kind === "break" ? 1.15 - h * 0.12 : 0.8); bp.Q.value = M.q;
+        const g = ctx.createGain(); g.gain.value = kind === "break" ? 0.55 - h * 0.12 : 0.6;
+        src.connect(bp); bp.connect(g); g.connect(this.master);
+        src.start(at); src.stop(at + dur + 0.02);
+      }
+      // low "tock" body that makes a placed block feel solid
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(M.thump * (kind === "break" ? 1.3 : 1), t0);
+      o.frequency.exponentialRampToValueAtTime(M.thump * 0.5, t0 + 0.08);
+      og.gain.setValueAtTime(kind === "break" ? 0.12 : 0.35, t0);
+      og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.1);
+      o.connect(og); og.connect(this.master);
+      o.start(t0); o.stop(t0 + 0.12);
+    },
+
     /** fuse hiss + explosion */
     boom() {
       const ctx = this.ensure(); if (!ctx) return;
