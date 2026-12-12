@@ -4,7 +4,7 @@
    - Hold frets with mouse / touch, drag to slide
    - Right-click (or long-press) to pin a finger
    - Chords, strumming, keyboard: e a d g b E(shift)
-   - Capo (frets 1-7) and auto-play songs: Perfect, Yeh Fitoor Mera, Jam
+   - Capo (frets 1-7) and auto-play songs: Perfect, Jam
    ========================================================= */
 (function () {
   "use strict";
@@ -231,7 +231,6 @@
     F: { shape: [1, 3, 3, 2, 1, 1], name: "F major (barre)" },
     Asus2: { shape: [-1, 0, 2, 2, 0, 0], name: "A sus2" },
     Bm7: { shape: [-1, 2, 4, 2, 3, 2], name: "B minor 7" },
-    "A/C#": { shape: [-1, 4, 2, 2, 2, 0], name: "A over C#", hidden: true }, // used by songs, no button
   };
   const MAX_CAPO = 7;
 
@@ -429,7 +428,6 @@
     document.getElementById("clearBtn")?.addEventListener("click", clear);
     document.getElementById("songBtn")?.addEventListener("click", () => toggleSong("perfect"));
     document.getElementById("jamBtn")?.addEventListener("click", () => toggleSong("jam"));
-    document.getElementById("fitoorBtn")?.addEventListener("click", () => toggleSong("fitoor"));
     document.getElementById("capoDown")?.addEventListener("click", () => setCapo(capo - 1));
     document.getElementById("capoUp")?.addEventListener("click", () => setCapo(capo + 1));
     setCapo(0);
@@ -616,7 +614,7 @@
     perfect: {
       title: "Perfect (Ed Sheeran)",
       capo: 1,          // G-shapes with the capo on fret 1, like the record
-      eighth: 0.47,     // ~64 beats per minute: each down-strum lands on the song's beat
+      eighth: 0.238,    // ~126 strums per minute: each chord lasts ~1.9 s, the same as on the record (12/8 at 63 BPM)
       sections: [
         { name: "Intro", style: "dddd", chords: ["G", "Em", "C", "D"] },
         { name: "Verse", style: "dddd", chords: ["G", "Em", "C", "D", "G", "Em", "C", "D"] },
@@ -625,19 +623,6 @@
         { name: "Outro", style: "dddd", chords: ["G", "Em", "C", "D"] },
       ],
       end: "G",
-    },
-    fitoor: {
-      title: "Yeh Fitoor Mera (Arijit Singh)",
-      capo: 2,          // Em-G-Asus2 shapes on capo 2 sound F#m-A-B, the song's real key
-      eighth: 0.36,     // slow 4/4
-      sections: [
-        { name: "Intro", style: "pick4", chords: ["Em", "G", "Asus2", "Asus2"] },
-        { name: "Verse", style: "soft", chords: ["Em", "G", "Asus2", "Asus2", "Em", "G", "Asus2", "Asus2"] },
-        { name: "Verse", style: "soft", chords: ["Em", "Bm7", "D", "Asus2", "Em", "D", "A/C#", "A/C#"] },
-        { name: "Chorus", style: "strum4", chords: ["D", "G", "A", "A", "D", "G", "A", "A", "D", "G", "A", "A", "D", "G", "A", "A"] },
-        { name: "Interlude", style: "pick4", chords: ["Em", "G", "Asus2", "Asus2", "Em", "G", "Asus2", "Asus2"] },
-      ],
-      end: "Em",
     },
     jam: {
       title: "Jam G–D–Em–C",
@@ -648,7 +633,7 @@
     },
   };
   // bass string of each chord (0 = low E, 1 = A, 2 = D)
-  const ROOT = { G: 0, Em: 0, E: 0, F: 0, C: 1, Am: 1, A: 1, Asus2: 1, Bm7: 1, "A/C#": 1, D: 2, Dm: 2 };
+  const ROOT = { G: 0, Em: 0, E: 0, F: 0, C: 1, Am: 1, A: 1, Asus2: 1, Bm7: 1, D: 2, Dm: 2 };
   const D = (v = 0.95) => () => strum("down", v);
   const U = (v = 0.6) => () => strum("up", v, true);
   const P = (s, v) => () => pluck(s, v, true);
@@ -662,7 +647,7 @@
   };
   const BAR_LEN = { dddd: 8, soft: 8, strum4: 8, pick4: 8, pick: 6, strum6: 6 };
   let currentSong = null, capoBeforeSong = null;
-  const songBtns = { perfect: "songBtn", jam: "jamBtn", fitoor: "fitoorBtn" };
+  const songBtns = { perfect: "songBtn", jam: "jamBtn" };
 
   function stopSong() {
     riffTimers.forEach(clearTimeout); riffTimers = [];
@@ -715,7 +700,6 @@
     playChord,
     riff: () => toggleSong("perfect"),
     jam: () => toggleSong("jam"),
-    fitoor: () => toggleSong("fitoor"),
     setCapo,
     getCapo: () => capo,
     stop: stopSong,
