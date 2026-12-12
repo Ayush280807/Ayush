@@ -4,6 +4,7 @@
    - Hold frets with mouse / touch, drag to slide
    - Right-click (or long-press) to pin a finger
    - Chords, strumming, keyboard: e a d g b E(shift)
+   - Capo (frets 1-7) and auto-play songs: Perfect, Yeh Fitoor Mera, Jam
    ========================================================= */
 (function () {
   "use strict";
@@ -21,7 +22,15 @@
         this.master = ctx.createGain();
         this.master.gain.value = this.muted ? 0 : 0.9;
         const body = ctx.createBiquadFilter();
-        body.type = "peaking"; body.frequency.value = 180; body.Q.value = 0.9; body.gain.value = 4;
+        body.type = "peaking"; body.frequency.value = 180; body.Q.value = 0.9; body.gain.value = 3;
+        // wooden body: air resonance (~100 Hz) + top plate (~230 Hz), a little scoop of boxiness
+        const air = ctx.createBiquadFilter();
+        air.type = "peaking"; air.frequency.value = 100; air.Q.value = 1.4; air.gain.value = 3;
+        const top = ctx.createBiquadFilter();
+        top.type = "peaking"; top.frequency.value = 230; top.Q.value = 1.6; top.gain.value = 2.5;
+        const scoop = ctx.createBiquadFilter();
+        scoop.type = "peaking"; scoop.frequency.value = 650; scoop.Q.value = 1; scoop.gain.value = -2;
+        body.connect(air); air.connect(top); top.connect(scoop);
         const lp = ctx.createBiquadFilter();
         lp.type = "lowpass"; lp.frequency.value = 5200;
         const comp = ctx.createDynamicsCompressor();
@@ -30,7 +39,7 @@
         verb.buffer = this.impulse(1.6);
         const wet = ctx.createGain(); wet.gain.value = 0.18;
         this.out = body;
-        body.connect(lp); lp.connect(comp); comp.connect(this.master);
+        scoop.connect(lp); lp.connect(comp); comp.connect(this.master);
         lp.connect(verb); verb.connect(wet); wet.connect(this.master);
         this.master.connect(ctx.destination);
       }
@@ -53,41 +62,55 @@
       if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.02);
     },
 
-    /** Karplus-Strong string buffer for a MIDI note */
+    /**
+     * Natural-sounding string for a MIDI note (Karplus-Strong, improved):
+     *  - pick position: the string is plucked ~1/7 from the bridge, which removes some harmonics like a real pick does
+     *  - two vibration planes, a hair out of tune with each other, give the slow natural "shimmer" of a real string
+     *  - a tiny pick/finger noise at the start
+     */
     stringBuffer(midi) {
       if (this.cache.has(midi)) return this.cache.get(midi);
       const ctx = this.ctx, sr = ctx.sampleRate;
       const freq = 440 * Math.pow(2, (midi - 69) / 12);
-      // lower notes ring longer
-      const t60 = Math.max(1.4, 4.6 - (2.8 * (midi - 40)) / 36);
-      const dur = Math.min(t60 + 0.4, 4.5);
+      // lower notes ring longer, like a real acoustic
+      const t60 = Math.max(1.6, 5.2 - (3.2 * (midi - 40)) / 36);
+      const dur = Math.min(t60 + 0.5, 5);
       const len = Math.floor(sr * dur);
       const buf = ctx.createBuffer(1, len, sr), out = buf.getChannelData(0);
 
-      // loop delay = (size - frac) [interpolated read] + 0.5 [averaging filter] = sr/freq
-      const D = sr / freq - 0.5;
-      const size = Math.max(3, Math.ceil(D));
-      const frac = size - D;
-      const ring = new Float32Array(size);
-      // softened noise burst (pick)
-      let lp = 0, mean = 0;
-      for (let i = 0; i < size; i++) { lp += 0.55 * (Math.random() * 2 - 1 - lp); ring[i] = lp; mean += lp; }
-      mean /= size;
-      for (let i = 0; i < size; i++) ring[i] -= mean;
+      const pluckShape = (size) => {
+        const x = new Float32Array(size), y = new Float32Array(size);
+        let lp = 0;
+        for (let i = 0; i < size; i++) { lp += 0.5 * (Math.random() * 2 - 1 - lp); x[i] = lp; }
+        const p = Math.max(1, Math.round(size * 0.14));          // pick position comb filter
+        let mean = 0;
+        for (let i = 0; i < size; i++) { y[i] = x[i] - x[(i + p) % size]; mean += y[i]; }
+        mean /= size;
+        for (let i = 0; i < size; i++) y[i] -= mean;
+        return y;
+      };
+      // one vibrating plane; loop delay = (size - frac) [interpolated read] + 0.5 [averaging filter] = sr/f
+      const ks = (f, t, gain) => {
+        const D = sr / f - 0.5, size = Math.max(3, Math.ceil(D)), frac = size - D;
+        const ring = pluckShape(size);
+        const rho = Math.pow(Math.pow(10, -3 / t), 1 / f);
+        let idx = 0, prev = 0;
+        for (let i = 0; i < len; i++) {
+          const a = ring[idx], b = ring[(idx + 1) % size];
+          const v = a + (b - a) * frac;          // fractional read
+          out[i] += v * gain;
+          ring[idx] = rho * 0.5 * (v + prev);    // averaging low-pass = highs die first
+          prev = v;
+          idx = (idx + 1) % size;
+        }
+      };
+      ks(freq, t60, 1);
+      ks(freq * 1.0011, t60 * 1.35, 0.42);       // second plane: ~2 cents sharp, rings a bit longer
+      // pick / fingertip noise
+      const atk = Math.floor(sr * 0.012);
+      let n = 0;
+      for (let i = 0; i < atk; i++) { n += 0.35 * (Math.random() * 2 - 1 - n); out[i] += n * 0.22 * Math.exp(-i / (sr * 0.0025)); }
 
-      const perSec = Math.pow(10, -3 / t60);
-      const rho = Math.pow(perSec, 1 / freq);
-      let idx = 0, prev = 0;
-      for (let i = 0; i < len; i++) {
-        const a = ring[idx];
-        const b = ring[(idx + 1) % size];
-        const v = a + (b - a) * frac;          // fractional read
-        out[i] = v;
-        const nv = rho * 0.5 * (v + prev);     // averaging low-pass
-        prev = v;
-        ring[idx] = nv;
-        idx = (idx + 1) % size;
-      }
       // fade out tail + normalise
       let peak = 0;
       for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(out[i]));
@@ -206,7 +229,11 @@
     A: { shape: [-1, 0, 2, 2, 2, 0], name: "A major" },
     Dm: { shape: [-1, -1, 0, 2, 3, 1], name: "D minor" },
     F: { shape: [1, 3, 3, 2, 1, 1], name: "F major (barre)" },
+    Asus2: { shape: [-1, 0, 2, 2, 0, 0], name: "A sus2" },
+    Bm7: { shape: [-1, 2, 4, 2, 3, 2], name: "B minor 7" },
+    "A/C#": { shape: [-1, 4, 2, 2, 2, 0], name: "A over C#", hidden: true }, // used by songs, no button
   };
+  const MAX_CAPO = 7;
 
   /* ---------------- STATE ---------------- */
   const pinned = [0, 0, 0, 0, 0, 0];        // pinned fret per string (0 = open)
@@ -214,7 +241,9 @@
   const pointers = new Map();                // pointerId -> {s, f}
   const voices = [null, null, null, null, null, null];
   let els = {}, cells = [], stringEls = [], currentChord = null, riffTimers = [], noteCount = 0;
-  let capo = 0; // semitones added to every note (used by the "Perfect" auto-play: capo 1)
+  let capo = 0;              // fret the capo is clamped on (0 = no capo)
+  let currentChordKey = null; // chord shape currently pinned (re-pinned above the capo when it moves)
+  let fretGeom = [];          // fret -> { left, width } in % of the fretboard (for drawing the capo)
 
   const heldFret = (s) => {
     let f = 0;
@@ -227,7 +256,9 @@
   function pluck(s, vol = 1, quiet = false) {
     const ctx = Audio.ensure(); if (!ctx) return;
     const f = fretOf(s);
-    const midi = STRINGS[s].midi + f + capo; // capo raises every string
+    // like a real capo: an open string (or a fret behind the capo) sounds at the capo's fret
+    const eff = Math.max(f, capo);
+    const midi = STRINGS[s].midi + eff;
     const buf = Audio.stringBuffer(midi);
     // a string can only ring one note: damp the previous one
     if (voices[s]) {
@@ -236,16 +267,22 @@
       v.src.stop(ctx.currentTime + 0.1);
     }
     const src = ctx.createBufferSource(); src.buffer = buf;
+    // pick harder = brighter, softer = warmer (like a real string)
+    const tone = ctx.createBiquadFilter();
+    tone.type = "lowpass"; tone.Q.value = 0.5;
+    tone.frequency.value = 1500 + 4500 * Math.min(1, vol);
     const g = ctx.createGain(); g.gain.value = 0.55 * vol;
+    src.connect(tone); tone.connect(g);
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-    if (pan) { pan.pan.value = (s - 2.5) * 0.08; src.connect(g); g.connect(pan); pan.connect(Audio.out); }
-    else { src.connect(g); g.connect(Audio.out); }
+    if (pan) { pan.pan.value = (s - 2.5) * 0.08; g.connect(pan); pan.connect(Audio.out); }
+    else g.connect(Audio.out);
     src.start();
     voices[s] = { src, g };
     src.onended = () => { if (voices[s] && voices[s].src === src) voices[s] = null; };
 
     vibrate(s, buf.duration);
-    if (!quiet) show(`${noteName(midi)} <span class="muted">· ${STRINGS[s].desc} string, ${f ? "fret " + f : "open"}</span>`);
+    const where = f > capo ? "fret " + f : capo ? "open · capo " + capo : "open";
+    if (!quiet) show(`${noteName(midi)} <span class="muted">· ${STRINGS[s].desc} string, ${where}</span>`);
     noteCount++;
     document.dispatchEvent(new CustomEvent("guitar:note", { detail: { count: noteCount } }));
   }
@@ -258,11 +295,16 @@
   function strum(dir = "down", vol = 1, onlyTop = false) {
     const order = [0, 1, 2, 3, 4, 5];
     if (dir === "up") order.reverse();
-    let i = 0;
+    // a real strum: the pick reaches each string a few ms later, never perfectly even,
+    // and loses a little energy as it travels across the strings
+    let t = 0, i = 0;
     order.forEach((s) => {
       if (muted[s]) return;
       if (onlyTop && s < 2) return;
-      setTimeout(() => pluck(s, vol * (0.8 + Math.random() * 0.25), true), i++ * (dir === "up" ? 14 : 20));
+      const v = vol * (0.85 + Math.random() * 0.2) * (1 - i * 0.035);
+      setTimeout(() => pluck(s, v, true), t);
+      t += (dir === "up" ? 11 : 17) + Math.random() * 7;
+      i++;
     });
     if (currentSong) return; // the song shows its own label
     show(currentChord ? `${currentChord} <span class="muted">· strum ${dir === "up" ? "↑" : "↓"}</span>` : `Open strings <span class="muted">· strum ${dir === "up" ? "↑" : "↓"}</span>`);
@@ -288,6 +330,7 @@
         const c = cells[s][f];
         c.classList.toggle("held", h === f);
         c.classList.toggle("pinned", pinned[s] === f && h !== f);
+        c.classList.toggle("behind-capo", f <= capo);
       }
       const peg = els.pegs.children[s];
       if (peg) peg.style.opacity = muted[s] ? 0.45 : 1;
@@ -334,6 +377,7 @@
     let acc = 0;
     colWidths.forEach((w, i) => {
       const f = colToFret(i + 1), center = ((acc + w / 2) / total) * 100;
+      fretGeom[f] = { left: (acc / total) * 100, width: (w / total) * 100 };
       acc += w;
       const tops = f === 12 ? [33.33, 66.67] : [3, 5, 7, 9].includes(f) ? [50] : [];
       tops.forEach((t) => {
@@ -345,6 +389,11 @@
       n.className = "fret-num"; n.textContent = f; n.style.left = center + "%";
       els.board.appendChild(n);
     });
+    // the capo: a clamp across all six strings, just behind its fret wire
+    els.capoBar = document.createElement("div");
+    els.capoBar.className = "capo-bar";
+    els.capoBar.title = "Capo";
+    els.board.appendChild(els.capoBar);
 
     // strings + pegs (top = low E)
     for (let s = 0; s < 6; s++) {
@@ -365,7 +414,7 @@
     }
 
     // chord buttons
-    Object.keys(CHORDS).forEach((k) => {
+    Object.keys(CHORDS).filter((k) => !CHORDS[k].hidden).forEach((k) => {
       const b = document.createElement("button");
       b.className = "mc-btn chord-btn"; b.textContent = k; b.dataset.chord = k;
       b.title = CHORDS[k].name;
@@ -380,6 +429,10 @@
     document.getElementById("clearBtn")?.addEventListener("click", clear);
     document.getElementById("songBtn")?.addEventListener("click", () => toggleSong("perfect"));
     document.getElementById("jamBtn")?.addEventListener("click", () => toggleSong("jam"));
+    document.getElementById("fitoorBtn")?.addEventListener("click", () => toggleSong("fitoor"));
+    document.getElementById("capoDown")?.addEventListener("click", () => setCapo(capo - 1));
+    document.getElementById("capoUp")?.addEventListener("click", () => setCapo(capo + 1));
+    setCapo(0);
     render();
     return true;
   }
@@ -442,7 +495,7 @@
   function pin(s, f) {
     pinned[s] = pinned[s] === f ? 0 : f;
     muted[s] = false;
-    currentChord = null;
+    currentChord = null; currentChordKey = null;
     markChord(null);
     render();
     Audio.blip(pinned[s] ? 880 : 440, 0.05, "square", 0.05);
@@ -508,11 +561,30 @@
 
   function setChord(k) {
     const c = CHORDS[k]; if (!c) return false;
-    c.shape.forEach((f, s) => { muted[s] = f < 0; pinned[s] = Math.max(0, f); });
-    currentChord = c.name;
+    // chord shapes are played relative to the capo, exactly like on a real guitar
+    c.shape.forEach((f, s) => { muted[s] = f < 0; pinned[s] = f > 0 ? f + capo : 0; });
+    currentChord = c.name + (capo ? ` (capo ${capo})` : "");
+    currentChordKey = k;
     markChord(k);
     render();
     return true;
+  }
+
+  /** Clamp the capo on a fret (0 = take it off). Any pinned chord moves up with it. */
+  function setCapo(n) {
+    capo = Math.max(0, Math.min(MAX_CAPO, Math.round(Number(n) || 0)));
+    const val = document.getElementById("capoVal");
+    if (val) val.textContent = capo ? "Fret " + capo : "Off";
+    const bar = els.capoBar;
+    if (bar) {
+      const g = fretGeom[capo];
+      bar.style.display = capo && g ? "block" : "none";
+      if (g) bar.style.left = `calc(${g.left + g.width * 0.12}% )`;
+    }
+    if (currentChordKey) setChord(currentChordKey);
+    else render();
+    if (!currentSong) show(capo ? `Capo on fret ${capo} <span class="muted">· every open string is ${capo} semitone${capo > 1 ? "s" : ""} higher</span>` : `Capo off`);
+    return capo;
   }
 
   function playChord(k) {
@@ -525,30 +597,47 @@
 
   function clear() {
     stopSong();
-    pinned.fill(0); muted.fill(false); currentChord = null;
+    pinned.fill(0); muted.fill(false); currentChord = null; currentChordKey = null;
     markChord(null); render(); show("—");
   }
 
   /* ---------------- AUTO-PLAY SONGS ----------------
      A song = sections; each section has a playing style and a list of chords (one chord per bar).
+     The song puts its own capo on while it plays and gives yours back when it stops.
      Styles (positions are in eighth notes inside one bar):
-       pick   : 6/8 fingerpicking: bass note, then G-B-e-B-G strings
-       strum6 : 6/8 strumming      D . D U D U
-       strum4 : 4/4 pop strumming  D . D U . U D U
+       dddd   : 4/4  D . D . D . D .   four down-strums, one on every beat
+       soft   : 4/4  D . D U D U . .   quiet verse strum ("D DUDU"), last beat left ringing
+       strum4 : 4/4  D . D U . U D U   pop strumming
+       pick4  : 4/4  fingerpicking: bass note, then G-B-e-B-G-B-e
+       pick   : 6/8  fingerpicking: bass note, then G-B-e-B-G
+       strum6 : 6/8  D . D U D U
      To make your own song, copy "jam", change the chords and the section names. */
   const SONGS = {
     perfect: {
       title: "Perfect (Ed Sheeran)",
-      capo: 1,          // the record uses G-shapes with a capo on fret 1
-      eighth: 0.31,     // seconds per eighth note (slow 6/8 feel)
+      capo: 1,          // G-shapes with the capo on fret 1, like the record
+      eighth: 0.47,     // ~64 beats per minute: each down-strum lands on the song's beat
       sections: [
-        { name: "Intro", style: "pick", chords: ["G", "Em", "C", "D"] },
-        { name: "Verse", style: "pick", chords: ["G", "Em", "C", "D", "G", "Em", "C", "D"] },
-        { name: "Pre-chorus", style: "strum6", chords: ["Em", "C", "G", "D", "Em", "C", "D", "D"] },
-        { name: "Chorus", style: "strum6", chords: ["G", "Em", "C", "D", "G", "Em", "C", "D"] },
-        { name: "Outro", style: "pick", chords: ["G", "Em", "C", "D"] },
+        { name: "Intro", style: "dddd", chords: ["G", "Em", "C", "D"] },
+        { name: "Verse", style: "dddd", chords: ["G", "Em", "C", "D", "G", "Em", "C", "D"] },
+        { name: "Pre-chorus", style: "dddd", chords: ["Em", "C", "G", "D", "Em", "C", "D", "D"] },
+        { name: "Chorus", style: "dddd", chords: ["G", "Em", "C", "D", "G", "Em", "C", "D"] },
+        { name: "Outro", style: "dddd", chords: ["G", "Em", "C", "D"] },
       ],
       end: "G",
+    },
+    fitoor: {
+      title: "Yeh Fitoor Mera (Arijit Singh)",
+      capo: 2,          // Em-G-Asus2 shapes on capo 2 sound F#m-A-B, the song's real key
+      eighth: 0.36,     // slow 4/4
+      sections: [
+        { name: "Intro", style: "pick4", chords: ["Em", "G", "Asus2", "Asus2"] },
+        { name: "Verse", style: "soft", chords: ["Em", "G", "Asus2", "Asus2", "Em", "G", "Asus2", "Asus2"] },
+        { name: "Verse", style: "soft", chords: ["Em", "Bm7", "D", "Asus2", "Em", "D", "A/C#", "A/C#"] },
+        { name: "Chorus", style: "strum4", chords: ["D", "G", "A", "A", "D", "G", "A", "A", "D", "G", "A", "A", "D", "G", "A", "A"] },
+        { name: "Interlude", style: "pick4", chords: ["Em", "G", "Asus2", "Asus2", "Em", "G", "Asus2", "Asus2"] },
+      ],
+      end: "Em",
     },
     jam: {
       title: "Jam G–D–Em–C",
@@ -558,22 +647,29 @@
       end: "G",
     },
   };
-  const ROOT = { G: 0, Em: 0, E: 0, F: 0, C: 1, Am: 1, A: 1, D: 2, Dm: 2 }; // bass string of each chord
+  // bass string of each chord (0 = low E, 1 = A, 2 = D)
+  const ROOT = { G: 0, Em: 0, E: 0, F: 0, C: 1, Am: 1, A: 1, Asus2: 1, Bm7: 1, "A/C#": 1, D: 2, Dm: 2 };
   const D = (v = 0.95) => () => strum("down", v);
   const U = (v = 0.6) => () => strum("up", v, true);
   const P = (s, v) => () => pluck(s, v, true);
   const PATTERNS = {
+    dddd: () => [[0, D(1)], [2, D(0.78)], [4, D(0.88)], [6, D(0.78)]],
+    soft: () => [[0, D(0.72)], [2, D(0.55)], [3, U(0.42)], [4, D(0.55)], [5, U(0.42)]],
+    strum4: () => [[0, D(1)], [2, D(0.85)], [3, U()], [5, U()], [6, D(0.85)], [7, U()]],
+    pick4: (ch) => [[0, P(ROOT[ch] ?? 0, 0.9)], [1, P(3, 0.55)], [2, P(4, 0.58)], [3, P(5, 0.62)], [4, P(4, 0.52)], [5, P(3, 0.5)], [6, P(4, 0.55)], [7, P(5, 0.5)]],
     pick: (ch) => [[0, P(ROOT[ch] ?? 0, 0.95)], [1, P(3, 0.6)], [2, P(4, 0.62)], [3, P(5, 0.66)], [4, P(4, 0.55)], [5, P(3, 0.55)]],
     strum6: () => [[0, D(1)], [2, D(0.8)], [3, U()], [4, D(0.8)], [5, U()]],
-    strum4: () => [[0, D(1)], [2, D(0.85)], [3, U()], [5, U()], [6, D(0.85)], [7, U()]],
   };
-  const BAR_LEN = { pick: 6, strum6: 6, strum4: 8 };
-  let currentSong = null;
-  const songBtns = { perfect: "songBtn", jam: "jamBtn" };
+  const BAR_LEN = { dddd: 8, soft: 8, strum4: 8, pick4: 8, pick: 6, strum6: 6 };
+  let currentSong = null, capoBeforeSong = null;
+  const songBtns = { perfect: "songBtn", jam: "jamBtn", fitoor: "fitoorBtn" };
 
   function stopSong() {
     riffTimers.forEach(clearTimeout); riffTimers = [];
-    capo = 0; currentSong = null;
+    const wasPlaying = currentSong;
+    currentSong = null;
+    if (wasPlaying && capoBeforeSong !== null) setCapo(capoBeforeSong); // give the listener's capo back
+    capoBeforeSong = null;
     Object.values(songBtns).forEach((id) => {
       const b = document.getElementById(id);
       if (b) { if (b.dataset.label) b.textContent = b.dataset.label; b.classList.remove("on"); }
@@ -586,7 +682,9 @@
     if (wasPlaying === id || !SONGS[id]) return false;
     const song = SONGS[id];
     Audio.ensure();
-    currentSong = id; capo = song.capo;
+    currentSong = id;
+    capoBeforeSong = capo;
+    setCapo(song.capo);   // the song clamps its own capo on (you can see it move on the neck)
     const b = document.getElementById(songBtns[id]);
     if (b) { b.dataset.label = b.dataset.label || b.textContent; b.textContent = "■ Stop"; b.classList.add("on"); }
 
@@ -617,6 +715,9 @@
     playChord,
     riff: () => toggleSong("perfect"),
     jam: () => toggleSong("jam"),
+    fitoor: () => toggleSong("fitoor"),
+    setCapo,
+    getCapo: () => capo,
     stop: stopSong,
     clear,
   };

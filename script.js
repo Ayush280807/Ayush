@@ -899,8 +899,10 @@
   <span class="cmd">certificates</span>      my certificates
   <span class="cmd">skills</span>            languages &amp; skills
   <span class="cmd">hobbies</span>           guitar, gaming, reading…
-  <span class="cmd">play &lt;chord&gt;</span>      play a chord (G C D Em Am E A Dm F)
-  <span class="cmd">perfect</span>           auto-play Perfect (Ed Sheeran) chords
+  <span class="cmd">play &lt;chord&gt;</span>      play a chord (G C D Em Am E A Dm F Asus2 Bm7)
+  <span class="cmd">perfect</span>           auto-play Perfect (Ed Sheeran), 4/4 D-D-D-D, capo 1
+  <span class="cmd">fitoor</span>            auto-play Yeh Fitoor Mera (Arijit Singh), capo 2
+  <span class="cmd">capo &lt;0-7&gt;</span>        put a capo on a fret (0 = off)
   <span class="cmd">nether</span> / <span class="cmd">end</span> / <span class="cmd">overworld</span>   change dimension
   <span class="cmd">goto &lt;section&gt;</span>    jump to a section
   <span class="cmd">ls</span> / <span class="cmd">cat &lt;file&gt;</span>     browse files
@@ -938,11 +940,17 @@ Off-screen: guitar, gaming, graphic design, video editing and encyclopedias 📚
       guitar: () => print(`🎸 Yes, I play guitar! Six strings: E A D G B E.
    Try: <span class="cmd">play G</span>, <span class="cmd">play Em</span>, <span class="cmd">perfect</span>, or <span class="cmd">goto guitar</span> to play it yourself.`),
       play: (a) => {
-        if (!a[0]) return print(`usage: play &lt;chord&gt;: chords: ${Object.keys(window.Guitar.chords).join(" ")}`, "warn");
+        if (!a[0]) return print(`usage: play &lt;chord&gt;: chords: ${Object.keys(window.Guitar.chords).filter((k) => !window.Guitar.chords[k].hidden).join(" ")}`, "warn");
         const name = window.Guitar.playChord(a[0]);
         name ? print(`🎵 Strumming <span class="ok">${name}</span>`) : print(`Unknown chord "${esc(a[0])}". Try: ${Object.keys(window.Guitar.chords).join(" ")}`, "err");
       },
-      perfect: () => { const t = window.Guitar.riff(); print(t ? `🎶 Playing <span class="ok">${t}</span> (chords, capo 1). Run <span class="cmd">perfect</span> again to stop.` : "⏹ Stopped."); },
+      perfect: () => { const t = window.Guitar.riff(); print(t ? `🎶 Playing <span class="ok">${t}</span> (4/4 D-D-D-D, capo 1). Run <span class="cmd">perfect</span> again to stop.` : "⏹ Stopped."); },
+      fitoor: () => { const t = window.Guitar.fitoor(); print(t ? `🎶 Playing <span class="ok">${t}</span> (capo 2, sounds in F#m). Run <span class="cmd">fitoor</span> again to stop.` : "⏹ Stopped."); },
+      capo: (a) => {
+        if (a[0] === undefined) return print(`🗜️ Capo is ${window.Guitar.getCapo() ? "on fret " + window.Guitar.getCapo() : "off"}. usage: capo &lt;0-7&gt;`);
+        const n = window.Guitar.setCapo(a[0] === "off" ? 0 : a[0]);
+        print(n ? `🗜️ Capo on fret <span class="ok">${n}</span>. Every open string is now ${n} semitone${n > 1 ? "s" : ""} higher.` : "🗜️ Capo off.");
+      },
       jam: () => { const t = window.Guitar.jam(); print(t ? `🎶 Playing <span class="ok">${t}</span>.` : "⏹ Stopped."); },
       strum: () => { window.Guitar.strum("down"); print("🎵 *strum*"); },
       pets: (a) => {
@@ -991,7 +999,7 @@ Click them for a surprise!`);
       hire: () => { print("💼 Great choice! Opening the contact section…", "ok"); goto("contact"); },
     };
     // aliases
-    Object.assign(C, { hi: C.hello, school: C.education, college: C.education, inventory: C.skills, languages: C.skills, cd: C.goto, cls: C.clear, "?": C.help, man: C.help, riff: C.perfect, song: C.perfect, certs: C.certificates, trophies: C.medals, github: C.socials });
+    Object.assign(C, { hi: C.hello, school: C.education, college: C.education, inventory: C.skills, languages: C.skills, cd: C.goto, cls: C.clear, "?": C.help, man: C.help, riff: C.perfect, song: C.perfect, "yeh-fitoor": C.fitoor, arijit: C.fitoor, certs: C.certificates, trophies: C.medals, github: C.socials });
 
     const run = (raw) => {
       const line = raw.trim();
@@ -1025,7 +1033,7 @@ Type <span class="cmd">help</span> to see what you can do. Use ↑/↓ for histo
     term.addEventListener("click", () => input.focus({ preventScroll: true }));
 
     const q = $("#quickCmds");
-    ["help", "whoami", "projects", "achievements", "medals", "certificates", "socials", "play G", "perfect", "nether", "creeper"].forEach((c) => {
+    ["help", "whoami", "projects", "achievements", "medals", "certificates", "socials", "play G", "perfect", "fitoor", "nether", "creeper"].forEach((c) => {
       const b = document.createElement("button");
       b.className = "mc-btn"; b.textContent = c;
       b.addEventListener("click", () => run(c));
