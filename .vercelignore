@@ -1,0 +1,7 @@
+# Files that stay on your computer and are NOT uploaded to Vercel
+.claude
+.vscode
+server.js
+package.json
+README.md
+CODE_GUIDE.md

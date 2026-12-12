@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ayush Shaw — Portfolio</title>
+  <meta name="description" content="Ayush Shaw: B.Tech student at Techno Bengal Institute of Technology (MAKAUT). Builder of Suryantra, PackSmart AI and Veridian Bank. Guitarist and gamer." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="overworld">
+
+  <!-- ============ SKY / BACKGROUND (changes with the dimension) ============ -->
+  <div id="sky" aria-hidden="true">
+    <div class="celestial"></div>
+    <div class="stars"></div>
+    <div class="embers"></div>
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="cloud c3"></div>
+    <div class="code-float" id="codeFloat"></div>
+  </div>
+
+  <!-- ============ TOP BAR ============ -->
+  <div class="topbar">
+    <div class="xp" title="Scroll progress = XP">
+      <span class="xp-level" id="xpLevel">0</span>
+      <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+    </div>
+    <div class="dims" id="dims" role="group" aria-label="Choose a dimension">
+      <button data-dim="overworld" title="Overworld (light)">🌳</button>
+      <button data-dim="nether" title="Nether (dark)">🔥</button>
+      <button data-dim="end" title="The End (dark)">🌌</button>
+    </div>
+    <button class="mc-icon-btn" id="soundBtn" title="Sound on/off">🔊</button>
+  </div>
+
+  <!-- ============ HOTBAR NAV ============ -->
+  <nav class="hotbar" id="hotbar" aria-label="Sections">
+    <a href="#home" data-name="Spawn Point">🏠</a>
+    <a href="#about" data-name="Player Profile">👤</a>
+    <a href="#projects" data-name="Projects">🛠️</a>
+    <a href="#achievements" data-name="Achievements">🏆</a>
+    <a href="#loot" data-name="Trophies &amp; Certificates">🏅</a>
+    <a href="#hobbies" data-name="Hobbies">🎮</a>
+    <a href="#guitar" data-name="Guitar">🎸</a>
+    <a href="#terminal" data-name="Terminal">💻</a>
+    <a href="#contact" data-name="Contact Me">📞</a>
+  </nav>
+  <div class="hotbar-tip" id="hotbarTip"></div>
+
+  <div id="toasts" aria-live="polite"></div>
+  <div id="cursorPet" title="I follow you around!"></div>
+
+  <main>
+    <!-- ============ HERO / TITLE SCREEN ============ -->
+    <header id="home" class="title-screen">
+      <!-- the portal: click it to travel to the Nether (and back) -->
+      <button class="portal" id="portal" title="Enter the Nether">
+        <span class="portal-inner"></span>
+        <span class="portal-label" id="portalLabel">Enter the Nether</span>
+      </button>
+
+      <div class="hero-inner">
+        <p class="boot-line"><span class="prompt">player@world:~$</span> <span id="typed"></span><span class="caret">█</span></p>
+        <div class="logo-wrap">
+          <h1 class="logo" data-text="AYUSH SHAW">AYUSH SHAW</h1>
+          <span class="splash" id="splash">Now with guitar!</span>
+        </div>
+        <p class="edition">&lt;/&gt; Developer · Hardware Builder · Guitarist · Gamer</p>
+
+        <div class="menu">
+          <a class="mc-btn wide" href="#about">Singleplayer: About Me</a>
+          <a class="mc-btn wide" href="#projects">Multiplayer: My Projects</a>
+          <div class="menu-row">
+            <a class="mc-btn" href="#achievements">🏆 Achievements</a>
+            <a class="mc-btn" href="#guitar">🎸 Guitar</a>
+            <a class="mc-btn" href="#contact">📞 Contact</a>
+          </div>
+        </div>
+        <p class="hint">Tip: use the hotbar (or keys <kbd>1</kbd>–<kbd>9</kbd>). Click the pets, or step into the portal!</p>
+      </div>
+      <div class="ground" data-pets="dog,axolotl"></div>
+    </header>
+
+    <!-- ============ ABOUT ============ -->
+    <section id="about" class="section" data-adv="👤|Hello World|Opened Ayush's player profile">
+      <h2 class="sec-title"><span class="tag">&lt;section id="about"&gt;</span> Player Profile</h2>
+
+      <div class="grid-2">
+        <div class="mc-panel profile-card">
+          <div class="avatar-wrap">
+            <canvas id="avatar" width="16" height="16"></canvas>
+            <div class="nametag">Ayush Shaw</div>
+          </div>
+          <div class="bars">
+            <div class="bar-row" title="Health"><span class="bar-label">Health</span><span class="hearts" id="hearts"></span></div>
+            <div class="bar-row" title="Hunger (for knowledge)"><span class="bar-label">Hunger</span><span class="food" id="food"></span></div>
+          </div>
+          <ul class="stats">
+            <li><span>Class</span><b>B.Tech · 2nd Year · Sem 3</b></li>
+            <li><span>College</span><b>Techno Bengal Institute of Technology</b></li>
+            <li><span>University</span><b>MAKAUT</b></li>
+            <li><span>Guild</span><b>GDG on Campus · Rookie Team</b></li>
+            <li><span>Languages</span><b>Python · C++ · Java · HTML</b></li>
+            <li><span>Status</span><b class="online">● Online · learning</b></li>
+          </ul>
+        </div>
+
+        <div class="code-panel">
+          <div class="code-head"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span> ayush.js</div>
+<pre><code><span class="k">const</span> <span class="v">ayush</span> = {
+  name: <span class="s">"Ayush Shaw"</span>,
+  course: <span class="s">"B.Tech · Year 2 · Sem 3"</span>,
+  college: <span class="s">"Techno Bengal Inst. of Tech"</span>,
+  languages: [<span class="s">"Python"</span>, <span class="s">"C++"</span>, <span class="s">"Java"</span>, <span class="s">"HTML"</span>],
+  builds: [<span class="s">"Suryantra"</span>, <span class="s">"PackSmart AI"</span>,
+           <span class="s">"Veridian Bank"</span>, <span class="s">"Robotic Car"</span>],
+  medals: { gold: <span class="n">3</span>, silver: <span class="n">2</span>, bronze: <span class="n">1</span> },
+  traits: [<span class="s">"fast learner"</span>, <span class="s">"explorer"</span>,
+           <span class="s">"open to feedback"</span>],
+  <span class="f">nextQuest</span>() {
+    <span class="k">return</span> <span class="s">"unlock new skills ⛏️"</span>;
+  },
+};</code></pre>
+        </div>
+      </div>
+
+      <div class="mc-panel bio">
+        <p>
+          Hey! I'm <b>Ayush Shaw</b> 👋, a <b>B.Tech student (2nd year, 3rd semester)</b> at
+          <b>Techno Bengal Institute of Technology</b>, under <b>MAKAUT</b>.
+          I'm a <b>fast learner</b> who loves exploring new things and <b>unlocking new skills</b>.
+          I build both <b>software and hardware</b>: from a banking system and AI apps to an agarbatti drying machine and a robotic car.
+        </p>
+        <p>
+          I take both good and bad feedback, learn from it and keep improving. I'm always ready to fix things, including myself.
+          Outside tech I'm a <b>guitarist</b>, <b>gamer</b>, <b>graphic designer</b>, occasional <b>video editor</b>, and I love
+          reading knowledge books like <b>encyclopedias</b> and <b>visual dictionaries</b>.
+        </p>
+      </div>
+
+      <div class="mc-panel inv">
+        <p class="inv-title">🎒 Inventory: Skills <span class="muted">(hover or tap an item)</span></p>
+        <div class="inv-grid" id="invGrid"></div>
+        <div class="inv-tip" id="invTip"><b>Inventory</b>Hover over an item to inspect it.</div>
+      </div>
+    </section>
+
+    <div class="block-divider" aria-hidden="true"></div>
+
+    <!-- ============ PROJECTS ============ -->
+    <section id="projects" class="section" data-adv="🛠️|Master Builder|Explored Ayush's projects">
+      <h2 class="sec-title"><span class="tag">ls ~/projects</span> Projects</h2>
+      <p class="sec-sub">Things I've built: hardware, AI and software. Click the buttons to open the code or the live app.</p>
+      <div class="proj-grid" id="projGrid"></div>
+    </section>
+
+    <div class="block-divider" aria-hidden="true"></div>
+
+    <!-- ============ ACHIEVEMENTS ROADMAP ============ -->
+    <section id="achievements" class="section" data-adv="🏆|Achievement Hunter|Checked out the achievements">
+      <h2 class="sec-title"><span class="tag">/advancement list ayush</span> Achievements</h2>
+      <p class="sec-sub">What I've unlocked, what I'm on right now, and the steps left to the final boss.</p>
+
+      <div class="mc-panel adv-summary">
+        <div class="adv-counts" id="advCounts"></div>
+        <div class="adv-progress"><div class="adv-progress-fill" id="advProgressFill"></div><span id="advProgressText"></span></div>
+        <div class="adv-filters" id="advFilters">
+          <button class="mc-btn on" data-filter="all">All</button>
+          <button class="mc-btn" data-filter="done">✔ Unlocked</button>
+          <button class="mc-btn" data-filter="progress">⏳ In progress</button>
+          <button class="mc-btn" data-filter="locked">🔒 Next steps</button>
+        </div>
+      </div>
+
+      <div class="road" id="advRoad"></div>
+    </section>
+
+    <div class="block-divider" aria-hidden="true"></div>
+
+    <!-- ============ TROPHIES & CERTIFICATES ============ -->
+    <section id="loot" class="section" data-adv="🏅|Diamonds!|Opened the trophy room">
+      <h2 class="sec-title"><span class="tag">chest.loot()</span> Trophies &amp; Certificates</h2>
+
+      <div class="mc-panel trophy-room">
+        <h3 class="panel-title">🏅 Trophy Room: <span id="trophyEvent"></span></h3>
+        <div class="trophy-shelf" id="trophyShelf"></div>
+        <ul class="trophy-other" id="trophyOther"></ul>
+      </div>
+
+      <h3 class="sub-title">📚 Enchanted Books: Certificates</h3>
+      <div class="cert-grid" id="certGrid"></div>
+    </section>
+
+    <div class="block-divider" aria-hidden="true"></div>
+
+    <!-- ============ HOBBIES ============ -->
+    <section id="hobbies" class="section" data-adv="🎮|Gamer Moment|Pressed F3 on Ayush">
+      <h2 class="sec-title"><span class="tag">[F3] debug_screen</span> Hobbies &amp; Gamer Mode</h2>
+      <div class="grid-2">
+        <div class="f3" id="f3">
+          <p>Portfolio 2.0 (ayush/vanilla)</p>
+          <p>FPS: <span id="fps">60</span> · Curiosity: max</p>
+          <p>&nbsp;</p>
+          <p>XYZ: <span id="xyz">0 / 64 / 0</span></p>
+          <p>Dimension: <b id="dimName">overworld</b></p>
+          <p>Main game: <b>Minecraft</b> ⛏️</p>
+          <p>Playstyle: builder · explorer</p>
+          <p>Currently reading: <b>encyclopedias</b> 📚</p>
+          <p>Side quests: design · video editing</p>
+          <p>Guitar: <b>always tuned</b> 🎸</p>
+        </div>
+        <div class="hobby-grid">
+          <div class="mc-panel hobby"><span>🎸</span><div><h3>Guitar</h3><p>Playing is my reset button. Try mine below!</p></div></div>
+          <div class="mc-panel hobby"><span>🎮</span><div><h3>Gaming</h3><p>Minecraft at heart: building, exploring and teamwork.</p></div></div>
+          <div class="mc-panel hobby"><span>📚</span><div><h3>Reading</h3><p>Knowledge books: encyclopedias and visual dictionaries.</p></div></div>
+          <div class="mc-panel hobby"><span>🎨</span><div><h3>Graphic Design</h3><p>Graphic designer for Impulse 2026.</p></div></div>
+          <div class="mc-panel hobby"><span>🎬</span><div><h3>Video Editing</h3><p>Editing videos now and then.</p></div></div>
+          <button class="mc-btn creeper-btn" id="creeperBtn">Don't click this 💚</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="block-divider" aria-hidden="true"></div>
+
+    <!-- ============ GUITAR ============ -->
+    <section id="guitar" class="section" data-adv="🎸|Rock On|Found Ayush's guitar">
+      <h2 class="sec-title"><span class="tag">new Guitar({ strings: 6 })</span> Play My Guitar</h2>
+      <p class="sec-sub">A right-handed guitar, the way you see it when I face you: body on the left, thick low E string on top. Hold a fret, then strum on the body.</p>
+
+      <div class="guitar-wrap">
+        <!-- order: body | fretboard | nut | headstock (right-handed, front view) -->
+        <div class="guitar" id="guitarEl">
+          <div class="gbody">
+            <div class="bridge"></div>
+            <div class="soundhole"></div>
+            <div class="strum-zone" id="strumZone" title="Swipe or click across the strings to strum"></div>
+          </div>
+          <div class="fretboard" id="fretboard"></div>
+          <div class="nut"></div>
+          <div class="headstock"><div class="pegs" id="pegs"></div></div>
+          <div class="strings" id="strings"></div>
+        </div>
+      </div>
+
+      <div class="guitar-controls">
+        <div class="mc-panel note-display"><span class="muted">Now playing:</span> <b id="nowPlaying">—</b></div>
+        <div class="chords" id="chords"></div>
+      </div>
+      <div class="menu-row left">
+        <button class="mc-btn" id="songBtn">▶ Auto-play: Perfect (Ed Sheeran)</button>
+        <button class="mc-btn" id="jamBtn">▶ Jam: G–D–Em–C</button>
+        <button class="mc-btn" id="strumBtn">Strum ↓ (Space)</button>
+        <button class="mc-btn" id="clearBtn">Release fingers</button>
+      </div>
+
+      <div class="mc-panel howto">
+        <h3 class="panel-title">🎮 Controls</h3>
+        <ul class="pix-list">
+          <li>🖱️ <b>Click &amp; hold</b> a fret to press it (it plays the note). Drag along a string to <b>slide</b>.</li>
+          <li>📌 <b>Right-click</b> (or long-press) a fret to <b>pin</b> a finger. Pick a <b>chord</b> to pin a whole shape.</li>
+          <li>🎵 Swipe the mouse across the strings on the <b>body</b> to strum.</li>
+          <li>⌨️ <kbd>e</kbd> low E · <kbd>a</kbd> A · <kbd>d</kbd> D · <kbd>g</kbd> G · <kbd>b</kbd> B · <kbd>Shift</kbd>+<kbd>E</kbd> high E (upper octave) · <kbd>Space</kbd> strum</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="block-divider" aria-hidden="true"></div>
+
+    <!-- ============ TERMINAL ============ -->
+    <section id="terminal" class="section" data-adv="💻|Hacker Mode|Opened the terminal">
+      <h2 class="sec-title"><span class="tag">$ ./talk-to-ayush.sh</span> Interactive Terminal</h2>
+      <p class="sec-sub">Type <code>help</code> to start. Try <code>projects</code>, <code>medals</code>, <code>play G</code> or <code>nether</code>.</p>
+      <div class="term" id="term">
+        <div class="code-head"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span> ayush@portfolio: ~</div>
+        <div class="term-out" id="termOut"></div>
+        <div class="term-in">
+          <span class="prompt">ayush@portfolio:~$</span>
+          <input id="termInput" autocomplete="off" spellcheck="false" aria-label="Terminal command" />
+        </div>
+      </div>
+      <div class="quick-cmds" id="quickCmds"></div>
+    </section>
+
+    <div class="block-divider" aria-hidden="true"></div>
+
+    <!-- ============ CONTACT ============ -->
+    <section id="contact" class="section" data-adv="📦|Loot Found|Opened the contact section">
+      <h2 class="sec-title"><span class="tag">chest.open()</span> Contact Me</h2>
+      <p class="sec-sub">Internship, collab, hackathon team-up or a jam session? Reach out!</p>
+      <div class="grid-2">
+        <div class="mc-panel contact-card">
+          <h3 class="panel-title">📦 Contact Details</h3>
+          <ul class="contact-list" id="contactList"></ul>
+          <div class="chest-grid" id="socials"></div>
+        </div>
+        <form class="mc-panel contact-form" id="contactForm">
+          <h3 class="panel-title">✉️ Send a Message</h3>
+          <label>Your name<input name="name" required placeholder="Steve" /></label>
+          <label>Your email<input name="email" type="email" placeholder="steve@example.com" /></label>
+          <label>Message<textarea name="message" rows="4" required placeholder="Hey Ayush! Let's build something together..."></textarea></label>
+          <button class="mc-btn" type="submit">Send ➜</button>
+          <p class="form-note muted" id="formNote">Opens your email app with the message ready to send.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ FOOTER: ground layers down to bedrock ============ -->
+    <footer class="footer">
+      <p>Built block by block by <b>Ayush Shaw</b> · ⛏️ + ⌨️ + 🎸 · <span id="year"></span></p>
+      <p class="muted">Fan-made pixel theme. Not affiliated with any game studio.</p>
+      <div class="strata" data-pets="cat,dog,axolotl,chicken">
+        <div class="layer l-top"></div>
+        <div class="layer l-dirt"></div>
+        <div class="layer l-stone"></div>
+        <div class="layer l-bedrock"><span>BEDROCK · you can't dig deeper than this 😄</span></div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- order matters: data first, then the guitar, then the main script -->
+  <script src="data.js"></script>
+  <script src="guitar.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

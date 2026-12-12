@@ -1,0 +1,21 @@
+{
+  // Terminal > Run Task... > "Start portfolio server"
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start portfolio server",
+      "type": "shell",
+      "command": "node server.js",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "custom",
+        "pattern": { "regexp": "^__never__$" },
+        "background": {
+          "activesBegin": "running",
+          "beginsPattern": "portfolio is running",
+          "endsPattern": "Open http://localhost"
+        }
+      }
+    }
+  ]
+}

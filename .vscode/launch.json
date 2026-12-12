@@ -1,0 +1,23 @@
+{
+  // Press F5 in VS Code (or Run > Start Debugging) and pick "Open Portfolio in Chrome" or "Open Portfolio in Edge".
+  // It starts server.js automatically and opens the site.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Open Portfolio in Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5500",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "Start portfolio server"
+    },
+    {
+      "name": "Open Portfolio in Edge",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5500",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "Start portfolio server"
+    }
+  ]
+}

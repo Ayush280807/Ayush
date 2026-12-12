@@ -1,0 +1,9 @@
+{
+  "name": "ayush-shaw-portfolio",
+  "version": "1.0.0",
+  "description": "Minecraft x code themed portfolio of Ayush Shaw with a playable guitar, pets and a terminal.",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  // Optional: "Live Server" lets you right-click index.html > "Open with Live Server"
+  // and the page auto-refreshes every time you save a file.
+  "recommendations": ["ritwickdey.LiveServer"]
+}

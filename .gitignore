@@ -1,0 +1,23 @@
+# ===== Files that stay on your computer and are NOT pushed to GitHub =====
+
+# Your personal guides (delete a line to put that file on GitHub too)
+README.md
+CODE_GUIDE.md
+
+# Claude Code session settings
+.claude/
+
+# Vercel's local link to your project (created by the `vercel` command)
+.vercel/
+
+# Installed packages, logs, secrets
+node_modules/
+npm-debug.log*
+*.log
+.env
+.env.*
+
+# Windows / macOS junk files
+Thumbs.db
+desktop.ini
+.DS_Store
