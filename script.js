@@ -246,6 +246,304 @@
     requestAnimationFrame(tick);
   }
 
+  /* =========================================================
+     MOBS — different ones in every dimension
+       Overworld: zombie (hit it 3x) · creeper (it explodes!)
+       Nether:    piglin (barters) · zombified piglin (gets angry)
+       End:       enderman (teleports, hates being looked at) + a flying Elytra to catch
+     ========================================================= */
+  const HUMAN_LEGS = [
+    ["....bbbb........", "....bbbb........", "....bbbb........", "....bbbb........", "...bb..bb.......", "...bb..bb.......", "...bb..bb.......", "..bb....bb......", "..bb....bb......", "..bb....bb......", "..bb....bb......", "..ff....ff......"],
+    ["....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....ffff........"],
+  ];
+  const MOBS = {
+    zombie: {
+      scale: 2, hp: 3,
+      pal: { g: "#5c9a3c", G: "#3f6e2a", e: "#14200c", c: "#2aa5a5", C: "#1f7a7a", b: "#3b3f9e", B: "#2a2d75", f: "#4d4d4d" },
+      body: ["..GGGGGGGG......", "..gggggggg......", "..gggggggg......", "..gggggGge......", "..gggggggg......", "..ggggGggg......", "..ggggggGG......", "..gggggggg......",
+        "....cccc........", "....ccccCCCCgggg", "....ccccCCCCgggg", "....cccccCCCgggg", "....ccccCCCCGGGG", "....cccc........", "....cccc........", "....cccc........", "....cccc........", "....cccc........", "....cccc........", "....CCCC........"],
+      legs: HUMAN_LEGS,
+      lines: ["Braaains… I mean, bugs! 🧟", "Uuurgh… is this Stack Overflow?", "*groans in JavaScript*", "Don't hit me, I'm just a zombie"],
+    },
+    creeper: {
+      scale: 2,
+      pal: { a: "#5fbf3a", A: "#3f8f28", k: "#141414", d: "#2d6b1c" },
+      body: [".aAaaAaaa.", ".aaaaaaAa.", ".akkaakka.", ".akkaakka.", ".aaakkaaa.", ".aakkkkaa.", ".aakkkkaa.", ".aakaakaa.",
+        ".aAaaaAaa.", ".aaaAaaaa.", ".Aaaaaaad.", ".aaaaAaaa.", ".aAaaaaAa.", ".aaadaaaa.", ".aaAaaaaa.", ".aaaaaAaa.", ".Aaaaaaaa.", ".aaaAaaAa.", ".aAaaaaaa.", ".aaaaaaaa."],
+      legs: [[".aaaa.aaa.", ".aaaa.aaa.", ".aAaa.aAa.", ".aaaa.aaa.", ".aaaa.aaa.", ".AAAA.AAA."], [".aaa.aaaa.", ".aaa.aaaa.", ".aAa.aAaa.", ".aaa.aaaa.", ".aaa.aaaa.", ".AAA.AAAA."]],
+      lines: ["sssssss…", "That's a nice portfolio you have…", "I just want a hug 💚", "*hisses politely*"],
+    },
+    piglin: {
+      scale: 2,
+      pal: { p: "#e8a39a", P: "#c97b72", n: "#f2b8ae", k: "#3a1a14", e: "#111", t: "#6b4423", T: "#4a2e17", y: "#f5c518", b: "#3a2a1e", B: "#2a1c12", f: "#f5c518" },
+      body: ["..PPPPPPPP......", "PPpppppppp......", "P.pppppppp......", "..ppppppep......", "..ppppppppnnn...", "..pppppppPnkn...", "..ppppppppnnn...", "..pyppppPP......",
+        "....tttt........", "....ttttPP......", "....ttttpp......", "....ttttpp......", "....ttttpp......", "....tttt........", "....yyyy........", "....tttt........", "....tttt........", "....tttt........", "....tttt........", "....TTTT........"],
+      legs: HUMAN_LEGS,
+      lines: ["*snort* Gold? GOLD? 🪙", "Hmph. Not shiny enough.", "Ooh, is that a golden commit?", "*examines your code for gold*"],
+      loot: ["🔥 Fire Charge", "🧪 Potion of Fire Resistance", "🟪 Obsidian", "🧵 String", "📖 Soul Speed book", "🫘 Nether Quartz", "🧱 Blackstone", "🦶 Leather", "🍅 Crying Obsidian", "💎 …just kidding, a pebble"],
+    },
+    zpiglin: {
+      scale: 2,
+      pal: { p: "#e8a39a", P: "#c97b72", g: "#6aa84f", G: "#4b7d36", w: "#e6e6e6", e: "#111", t: "#6b4423", T: "#4a2e17", y: "#f5c518", Y: "#c99a0a", b: "#3a2a1e", B: "#2a1c12", f: "#4d4d4d", n: "#e8a39a", k: "#3a1a14" },
+      body: ["..PPgPPPPP......", "gGpppgpppp......", "g.ppgggppp......", "..wwppppep......", "..wwppppppnnn...", "..pppgppgPnkn...", "..ppppggppnn....", "..pppppppp......",
+        "....tttt..y.....", "....ttgtPPy.....", "....ttttppy.....", "....tgttppy.....", "....ttttppY.....", "....tttt..Y.....", "....tttt..Y.....", "....tgtt..y.....", "....tttt..y.....", "....tttt........", "....tttt........", "....TTTT........"],
+      legs: HUMAN_LEGS,
+      lines: ["*grumbles in zombie piglin*", "I'm peaceful… for now.", "Don't. Hit. Me.", "I used to be a regular piglin, you know"],
+    },
+    enderman: {
+      scale: 2,
+      pal: { k: "#161616", K: "#0b0b0b", v: "#e079fa", V: "#b300f0" },
+      body: [".KKKKKKKK.", ".kkkkkkkk.", ".kkkkkkkk.", ".kkkkvVvk.", ".kkkkkkkk.", ".kkkkkkkk.", ".kkkkkkkk.", ".KKKKKKKK.",
+        "...kkkk...", "...kkkkKK.", "...kkkkKK.", "...kkkkKK.", "...kkkkKK.", "...kkkkKK.", "...kkkkKK.", "...kkkkKK.", "...kkkkKK.", "...kkkkKK.", "...kkkkKK.", "...kkkkKK."],
+      legs: [
+        [...Array(13).fill("...kk..KK."), ...Array(9).fill("...kk.....")],
+        [...Array(6).fill("...kk..KK."), ...Array(7).fill("..kk.kkKK."), ...Array(9).fill("..kk.kk...")],
+      ],
+      lines: ["Don't… look… at… me. 👀", "*vwoop*", "Has anyone seen my grass block?", "I collect blocks. And bugs."],
+    },
+  };
+  const DIM_MOBS = { overworld: ["zombie", "creeper"], nether: ["piglin", "zpiglin"], end: ["enderman", "enderman"] };
+  const mobFrames = {};
+  for (const [k, m] of Object.entries(MOBS)) mobFrames[k] = m.legs.map((l) => sprite([...m.body, ...l], m.pal, m.scale));
+  // angry zombified piglin: red eyes
+  mobFrames.zpiglinAngry = MOBS.zpiglin.legs.map((l) => sprite([...MOBS.zpiglin.body, ...l], { ...MOBS.zpiglin.pal, e: "#ff1a1a", P: "#d3463d" }, 2));
+  const mobSize = (k) => { const m = MOBS[k], rows = m.body.length + m.legs[0].length, cols = Math.max(...m.body.map((r) => r.length)); return [cols * m.scale * 1.5, rows * m.scale * 1.5]; };   // shown 1.5x, pixels stay sharp
+
+  /* mob sounds, made with the Web Audio API (no audio files) */
+  function mobSound(kind) {
+    const au = A(); if (!au) return;
+    const ctx = au.ensure(); if (!ctx) return;
+    const t = ctx.currentTime, out = au.master;
+    const noise = (dur) => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; return s; };
+    const env = (g, peak, a, dur) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); };
+    if (kind === "groan" || kind === "angry") {            // zombie groan / angry growl: buzzy low voice with a wobble
+      const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o.type = "sawtooth"; const f0 = kind === "angry" ? 150 : 95;
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 0.7, t + 0.7);
+      lfo.frequency.value = 7; lg.gain.value = 6; lfo.connect(lg); lg.connect(o.frequency);
+      lp.type = "lowpass"; lp.frequency.value = kind === "angry" ? 900 : 520; lp.Q.value = 6;
+      env(g, 0.22, 0.08, 0.75);
+      o.connect(lp); lp.connect(g); g.connect(out); o.start(t); lfo.start(t); o.stop(t + 0.8); lfo.stop(t + 0.8);
+    } else if (kind === "snort") {                          // piglin: two quick snorts
+      [0, 0.16].forEach((d) => {
+        const s = noise(0.12), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+        bp.type = "bandpass"; bp.frequency.value = 520 + Math.random() * 120; bp.Q.value = 3;
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.5, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.12);
+        s.connect(bp); bp.connect(g); g.connect(out); s.start(t + d);
+      });
+    } else if (kind === "vwoop") {                          // enderman teleport
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(1300, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.45);
+      env(g, 0.25, 0.02, 0.5);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.55);
+    } else if (kind === "whoosh") {                         // elytra
+      const s = noise(0.9), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      bp.type = "bandpass"; bp.Q.value = 1.2; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(2400, t + 0.8);
+      env(g, 0.45, 0.25, 0.9);
+      s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
+    } else if (kind === "poof") {
+      const s = noise(0.3), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      lp.type = "lowpass"; lp.frequency.value = 900; env(g, 0.5, 0.01, 0.3);
+      s.connect(lp); lp.connect(g); g.connect(out); s.start(t);
+    }
+  }
+
+  const metMobs = new Set();
+  function metMob(kind) {
+    metMobs.add(kind === "zpiglin" ? "zpiglin" : kind);
+    if (metMobs.size === 5) advancement("📚", "Mob Encyclopedia", "Met every mob in all three dimensions", "challenge");
+  }
+
+  function mobBubble(w, text, ms = 1900) {
+    const b = document.createElement("div");
+    b.className = "pet-bubble";
+    b.textContent = text;
+    b.style.left = w.x + w.w / 2 + "px";
+    b.style.bottom = `calc(100% + ${w.h + 10}px)`;
+    w.ground.appendChild(b);
+    setTimeout(() => b.remove(), ms);
+  }
+  const mobCenter = (w) => { const r = w.el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+  let mobWalkers = [], mobsReady = false;
+  const MOB_REACT = {
+    zombie(w) {
+      w.hits = (w.hits || 0) + 1;
+      mobSound("groan");
+      w.el.classList.remove("hurt"); void w.el.offsetWidth; w.el.classList.add("hurt");
+      w.x = Math.max(10, Math.min(w.ground.clientWidth - w.w - 10, w.x - w.dir * 24));    // knockback
+      if (w.hits < MOBS.zombie.hp) { mobBubble(w, w.hits === 1 ? MOBS.zombie.lines[Math.floor(Math.random() * 4)] : "Ouch! One more and I'm gone 😵"); return; }
+      const [x, y] = mobCenter(w);
+      particles(x, y, ["#cfcfcf", "#ffffff", "#9a9a9a"], 18);              // smoke
+      particles(x, y, ["#b6ff3d", "#7cff1a", "#e9ff7a"], 10);              // XP orbs
+      mobSound("poof");
+      advancement("🗡️", "Monster Hunter", "Defeated a zombie (it was only 3 clicks)");
+      despawn(w, 7000);
+    },
+    creeper(w) {
+      if (w.fuse) return;
+      w.fuse = true; w.idle = 999;
+      const au = A(); au && au.hiss(1.2);
+      w.el.classList.add("fuse");
+      mobBubble(w, "sssss… 💥", 1200);
+      setTimeout(() => {
+        const [x, y] = mobCenter(w);
+        au && au.boom();
+        particles(x, y, ["#55c255", "#2f7a2f", "#8be38b", "#222", "#9a9a9a", "#ffef9a"], 34);
+        document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
+        advancement("💥", "Too Close for Comfort", "Got a creeper to explode on the grass");
+        despawn(w, 9000);
+      }, 1250);
+    },
+    piglin(w) {
+      mobSound("snort");
+      w.idle = 120; w.hop = 1;
+      const item = MOBS.piglin.loot[Math.floor(Math.random() * MOBS.piglin.loot.length)];
+      mobBubble(w, `*bartered* Here: ${item}`, 2400);
+      advancement("🪙", "Oh Shiny", "Bartered with a piglin");
+    },
+    zpiglin(w) {
+      mobSound("angry");
+      w.angry = 360;   // ~6 seconds of rage
+      mobBubble(w, "😡 YOU HIT MY FRIEND!", 1800);
+      advancement("😡", "Angry Neighbours", "Made a zombified piglin very, very angry");
+    },
+    enderman(w) {
+      teleport(w);
+      advancement("🟣", "Teleport Trouble", "Poked an enderman (it vanished)");
+    },
+  };
+
+  function teleport(w) {
+    const [x, y] = mobCenter(w);
+    particles(x, y, ["#e079fa", "#b300f0", "#5b1fa8", "#ffffff"], 22);
+    mobSound("vwoop");
+    w.el.style.opacity = "0";
+    setTimeout(() => {
+      w.x = 10 + Math.random() * Math.max(40, w.ground.clientWidth - w.w - 20);
+      w.el.style.left = w.x + "px";
+      w.el.style.opacity = "1";
+      const [nx, ny] = mobCenter(w);
+      particles(nx, ny, ["#e079fa", "#b300f0", "#ffffff"], 14);
+    }, 450);
+  }
+
+  function despawn(w, respawnMs) {
+    w.dead = true;
+    w.el.style.display = "none";
+    setTimeout(() => {
+      if (!w.el.isConnected) return;
+      w.dead = false; w.hits = 0; w.fuse = false; w.idle = 0;
+      w.el.classList.remove("fuse", "hurt");
+      w.x = 10 + Math.random() * Math.max(40, w.ground.clientWidth - w.w - 20);
+      w.el.style.display = "";
+    }, respawnMs);
+  }
+
+  function setMobs(dim) {
+    mobWalkers.forEach((w) => w.el.remove());
+    mobWalkers = [];
+    const kinds = DIM_MOBS[dim] || [];
+    $$("[data-pets]").forEach((ground, gi) => {
+      kinds.forEach((kind, i) => {
+        if (gi === 0 && i === 1 && innerWidth < 600 && dim === "end") return;   // keep small screens tidy
+        const [w0, h0] = mobSize(kind);
+        const el = document.createElement("div");
+        el.className = `pet mob mob-${kind}`;
+        el.style.width = w0 + "px"; el.style.height = h0 + "px";
+        el.style.backgroundImage = `url(${mobFrames[kind][0]})`;
+        el.title = { zombie: "Zombie — hit it 3 times!", creeper: "Creeper — click if you dare", piglin: "Piglin — loves gold, barters", zpiglin: "Zombified piglin — don't make it angry", enderman: "Enderman — don't stare!" }[kind];
+        ground.appendChild(el);
+        const w = { el, kind, ground, w: w0, h: h0, x: 40 + Math.random() * Math.max(80, ground.clientWidth - w0 - 80), dir: Math.random() < 0.5 ? -1 : 1, speed: kind === "enderman" ? 0.7 : 0.45, idle: 0, frame: 0, ft: 0, hop: 0, angry: 0 };
+        el.addEventListener("click", (e) => { e.stopPropagation(); if (w.dead) return; metMob(kind); MOB_REACT[kind](w); });
+        if (kind === "enderman") {
+          el.addEventListener("mouseenter", () => {          // looking at an enderman makes it shake… then teleport
+            el.classList.add("stare");
+            clearTimeout(w.stareT);
+            w.stareT = setTimeout(() => { if (el.matches(":hover") && !w.dead) { mobBubble(w, "I SAID DON'T LOOK! 👁️", 1500); teleport(w); } el.classList.remove("stare"); }, 1100);
+          });
+          el.addEventListener("mouseleave", () => el.classList.remove("stare"));
+        }
+        mobWalkers.push(w);
+      });
+    });
+  }
+
+  function mobs() {
+    mobsReady = true;
+    setMobs(dimension);
+    let last = performance.now();
+    (function tick(now) {
+      const dt = Math.min(50, now - last) / 16.67; last = now;
+      mobWalkers.forEach((w) => {
+        if (w.dead) return;
+        const max = w.ground.clientWidth - w.w - 10;
+        const angry = w.angry > 0;
+        if (angry) w.angry -= dt;
+        if (w.idle > 0 && !angry) { w.idle -= dt; }
+        else {
+          w.x += w.dir * w.speed * (angry ? 3.2 : 1) * dt;
+          if (w.x < 10 || w.x > max) { w.dir *= -1; w.x = Math.max(10, Math.min(max, w.x)); }
+          if (!angry && Math.random() < 0.004) w.idle = 50 + Math.random() * 150;
+          if (Math.random() < (angry ? 0.01 : 0.002)) w.dir *= -1;
+          w.ft += dt * (angry ? 2 : 1);
+          if (w.ft > 10) {
+            w.ft = 0; w.frame ^= 1;
+            const set = w.kind === "zpiglin" && angry ? mobFrames.zpiglinAngry : mobFrames[w.kind];
+            w.el.style.backgroundImage = `url(${set[w.frame]})`;
+          }
+        }
+        if (w.hop > 0) w.hop = Math.max(0, w.hop - 0.06 * dt);
+        const y = w.hop > 0 ? -Math.sin(w.hop * Math.PI) * 18 : 0;
+        w.el.style.left = w.x + "px";
+        w.el.style.transform = `translateY(${y}px) scaleX(${w.dir})`;
+      });
+      requestAnimationFrame(tick);
+    })(last);
+    elytra();
+  }
+
+  /* the Elytra: in The End it glides across the sky every so often — catch it! */
+  function elytra() {
+    const frames = [
+      ["ll............ll", "lee..........eel", ".leee......eeel.", ".leeee....eeeel.", "..leeeE..Eeeel..", "...leeE..Eeel...", "....lEE..EEl....", ".....EE..EE....."],
+      ["................", "lll..........lll", ".leee......eeel.", "..leeeeeeeeeel..", "...leeE..Eeel...", "....lEE..EEl....", ".....EE..EE.....", "................"],
+    ].map((r) => sprite(r, { l: "#c9cbf0", e: "#8e8fbf", E: "#5f6090" }, 3));
+    const el = document.createElement("button");
+    el.className = "elytra"; el.title = "An Elytra! Catch it!"; el.setAttribute("aria-label", "Catch the Elytra");
+    el.style.backgroundImage = `url(${frames[0]})`;
+    document.body.appendChild(el);
+    let flying = false, caught = false, x = 0, y0 = 0, t = 0, f = 0, ft = 0, dir = 1;
+    const launch = () => {
+      if (dimension !== "end" || flying || document.hidden) return;
+      flying = true; dir = Math.random() < 0.5 ? 1 : -1;
+      x = dir > 0 ? -60 : innerWidth + 60; y0 = 90 + Math.random() * innerHeight * 0.35; t = 0;
+      el.style.display = "block";
+    };
+    setInterval(launch, 16000);
+    document.addEventListener("click", (e) => { if (e.target.closest("#dims")) setTimeout(launch, 1600); });
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (caught) return;
+      caught = true;
+      mobSound("whoosh");
+      particles(e.clientX, e.clientY, ["#c9cbf0", "#8e8fbf", "#e079fa", "#ffffff"], 26);
+      advancement("🪽", "Sky's the Limit", "Caught an Elytra in The End", "challenge");
+      el.style.transition = "transform .8s ease-in, opacity .8s"; el.style.transform = `translate(${dir * 400}px, -300px) scale(.3)`; el.style.opacity = "0";
+      setTimeout(() => { flying = false; caught = false; el.style.display = "none"; el.style.transition = ""; el.style.opacity = "1"; }, 900);
+    });
+    (function loop() {
+      if (flying && !caught) {
+        t += 1; x += dir * 2.6;
+        const y = y0 + Math.sin(t / 22) * 28;
+        if (++ft > 12) { ft = 0; f ^= 1; el.style.backgroundImage = `url(${frames[f]})`; }
+        el.style.transform = `translate(${x}px, ${y}px) scaleX(${dir})`;
+        if (x < -100 || x > innerWidth + 100 || dimension !== "end") { flying = false; el.style.display = "none"; }
+      }
+      requestAnimationFrame(loop);
+    })();
+  }
+
   /* cursor-following cat */
   let petFollow = true;
   function cursorPet() {
@@ -483,6 +781,7 @@
     const dn = $("#dimName"); if (dn) dn.textContent = dim;
     try { localStorage.setItem("ayush-dimension", dim); } catch (_) {}
     if (announce && DIMS[dim].adv) advancement(...DIMS[dim].adv);
+    if (mobsReady) setMobs(dim);   // every dimension has its own mobs
   }
   /* portal animation: purple flash, then switch */
   function travel(dim) {
@@ -612,7 +911,7 @@
      Skipped where something already makes its own sound (guitar, pets, dimension travel). */
   function blockClicks() {
     const CLICKABLE = "a, button, .inv-slot, .road-card, .road-final, .trophy, .cert, .hobby, .proj-card, #avatar, .hearts, .logo";
-    const OWN_SOUND = ".guitar, .guitar-controls, #dims, #portal, #soundBtn, .pet, #creeperBtn";
+    const OWN_SOUND = ".guitar, .guitar-controls, #dims, #portal, #soundBtn, .pet, .elytra, #creeperBtn";
     document.addEventListener("click", (e) => {
       const el = e.target.closest(CLICKABLE);
       if (!el || el.closest(OWN_SOUND)) return;
@@ -900,7 +1199,7 @@
   <span class="cmd">skills</span>            languages &amp; skills
   <span class="cmd">hobbies</span>           guitar, gaming, reading…
   <span class="cmd">play &lt;chord&gt;</span>      play a chord (G C D Em Am E A Dm F Asus2 Bm7)
-  <span class="cmd">perfect</span>           auto-play Perfect (Ed Sheeran), 4/4 D-D-D-D, capo 1
+  <span class="cmd">perfect</span>           auto-play Perfect (Ed Sheeran), played like the record
   <span class="cmd">capo &lt;0-7&gt;</span>        put a capo on a fret (0 = off)
   <span class="cmd">nether</span> / <span class="cmd">end</span> / <span class="cmd">overworld</span>   change dimension
   <span class="cmd">goto &lt;section&gt;</span>    jump to a section
@@ -943,7 +1242,7 @@ Off-screen: guitar, gaming, graphic design, video editing and encyclopedias 📚
         const name = window.Guitar.playChord(a[0]);
         name ? print(`🎵 Strumming <span class="ok">${name}</span>`) : print(`Unknown chord "${esc(a[0])}". Try: ${Object.keys(window.Guitar.chords).join(" ")}`, "err");
       },
-      perfect: () => { const t = window.Guitar.riff(); print(t ? `🎶 Playing <span class="ok">${t}</span> (4/4 D-D-D-D, capo 1). Run <span class="cmd">perfect</span> again to stop.` : "⏹ Stopped."); },
+      perfect: () => { const t = window.Guitar.riff(); print(t ? `🎶 Playing <span class="ok">${t}</span> (6/8, all downstrokes like Ed, capo 1). Run <span class="cmd">perfect</span> again to stop.` : "⏹ Stopped."); },
       capo: (a) => {
         if (a[0] === undefined) return print(`🗜️ Capo is ${window.Guitar.getCapo() ? "on fret " + window.Guitar.getCapo() : "off"}. usage: capo &lt;0-7&gt;`);
         const n = window.Guitar.setCapo(a[0] === "off" ? 0 : a[0]);
@@ -1049,6 +1348,7 @@ Type <span class="cmd">help</span> to see what you can do. Use ↑/↓ for histo
     drawAvatar();
     bars();
     spawnPets();
+    mobs();
     cursorPet();
     inventory();
     projectsSection();

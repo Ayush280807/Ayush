@@ -216,7 +216,7 @@
     { midi: 64, key: "E", keyLabel: "⇧E", label: "E", desc: "high E" },
   ];
   const THICK = [5, 4.3, 3.6, 3, 2.3, 1.7];
-  const FRETS = 12;
+  const FRETS = 15;   // acoustic guitar: the neck meets the body at fret 14, fret 15 sits over the body joint
 
   // low E -> high E, -1 = muted
   const CHORDS = {
@@ -231,6 +231,7 @@
     F: { shape: [1, 3, 3, 2, 1, 1], name: "F major (barre)" },
     Asus2: { shape: [-1, 0, 2, 2, 0, 0], name: "A sus2" },
     Bm7: { shape: [-1, 2, 4, 2, 3, 2], name: "B minor 7" },
+    "D/F#": { shape: [2, -1, 0, 2, 3, 2], name: "D over F#", hidden: true }, // used by Perfect, no button
   };
   const MAX_CAPO = 7;
 
@@ -350,10 +351,10 @@
     if (!els.guitar) return false;
 
     /* RIGHT-HANDED GUITAR, FRONT VIEW (as the audience sees it):
-       body on the LEFT, headstock on the RIGHT, so fret 12 is next to the body
+       body on the LEFT, headstock on the RIGHT, so fret 15 is next to the body
        and fret 1 is next to the nut. The thick low E string is on TOP. */
     const fretWidth = (f) => Math.pow(2, -(f - 1) / 12);      // real frets get narrower up the neck
-    const colToFret = (c) => FRETS - c + 1;                   // column 1 (left) = fret 12
+    const colToFret = (c) => FRETS - c + 1;                   // column 1 (left, next to the body) = fret 15
     const colWidths = [];
     for (let c = 1; c <= FRETS; c++) colWidths.push(fretWidth(colToFret(c)));
     const total = colWidths.reduce((a, b) => a + b, 0);
@@ -378,7 +379,7 @@
       const f = colToFret(i + 1), center = ((acc + w / 2) / total) * 100;
       fretGeom[f] = { left: (acc / total) * 100, width: (w / total) * 100 };
       acc += w;
-      const tops = f === 12 ? [33.33, 66.67] : [3, 5, 7, 9].includes(f) ? [50] : [];
+      const tops = f === 12 ? [33.33, 66.67] : [3, 5, 7, 9, 15].includes(f) ? [50] : [];
       tops.forEach((t) => {
         const d = document.createElement("div");
         d.className = "inlay"; d.style.left = center + "%"; d.style.top = t + "%";
@@ -600,54 +601,76 @@
   }
 
   /* ---------------- AUTO-PLAY SONGS ----------------
-     A song = sections; each section has a playing style and a list of chords (one chord per bar).
-     The song puts its own capo on while it plays and gives yours back when it stops.
-     Styles (positions are in eighth notes inside one bar):
-       dddd   : 4/4  D . D . D . D .   four down-strums, one on every beat
-       soft   : 4/4  D . D U D U . .   quiet verse strum ("D DUDU"), last beat left ringing
-       strum4 : 4/4  D . D U . U D U   pop strumming
-       pick4  : 4/4  fingerpicking: bass note, then G-B-e-B-G-B-e
-       pick   : 6/8  fingerpicking: bass note, then G-B-e-B-G
-       strum6 : 6/8  D . D U D U
-     To make your own song, copy "jam", change the chords and the section names. */
+     A song = sections; each section has a playing style, a loudness (vol) and a list of chords, one per bar.
+     Chord entries:  "G"          = the whole bar
+                     ["G", "D"]   = split the bar (half each)
+                     "D!"         = strum once and cut (hand mutes the strings), like the stops in the song
+     The song clamps its own capo on while it plays and gives yours back when it stops.
+     Styles (positions are in eighth notes):
+       waltz  : 6/8, ALL downstrokes in triplets "D d d D d d" — how Ed Sheeran strums Perfect:
+                the first stroke of each group is full and heavier, the two after it are lighter
+                and mostly catch the higher strings
+       strum4 : 4/4 pop strumming  D . D U . U D U
+       strum6 : 6/8 strumming      D . D U D U
+       pick   : 6/8 fingerpicking  bass note, then G-B-e-B-G */
+  const PERFECT_CHORUS = ["Em", "C", "G", "D", "Em", "C", "G", "D", "Em", "C", "G", "D", "Em"];
+  const PERFECT_VERSE = ["G", "Em", "C", "D", "G", "Em", "C", "D!"];
+  const PERFECT_PRE = ["G", "Em", "C", ["G", "D"], "G", "Em", "C", "D", "D"];
+  const PERFECT_LINK = ["G", "D/F#", "Em", "D", "C", "D!"];
   const SONGS = {
     perfect: {
       title: "Perfect (Ed Sheeran)",
-      capo: 1,          // G-shapes with the capo on fret 1, like the record
-      eighth: 0.238,    // ~126 strums per minute: each chord lasts ~1.9 s, the same as on the record (12/8 at 63 BPM)
+      capo: 1,          // G-shapes with the capo on fret 1 = the record's key (A♭)
+      eighth: 0.317,    // 6/8 at 63 beats (dotted quarters) per minute, the record's tempo: one chord ≈ 1.9 s
       sections: [
-        { name: "Intro", style: "dddd", chords: ["G", "Em", "C", "D"] },
-        { name: "Verse", style: "dddd", chords: ["G", "Em", "C", "D", "G", "Em", "C", "D"] },
-        { name: "Pre-chorus", style: "dddd", chords: ["Em", "C", "G", "D", "Em", "C", "D", "D"] },
-        { name: "Chorus", style: "dddd", chords: ["G", "Em", "C", "D", "G", "Em", "C", "D"] },
-        { name: "Outro", style: "dddd", chords: ["G", "Em", "C", "D"] },
+        { name: "Intro", style: "waltz", vol: 0.55, chords: ["G", "G"] },
+        { name: "Verse 1", style: "waltz", vol: 0.66, chords: PERFECT_VERSE },
+        { name: "Pre-chorus", style: "waltz", vol: 0.78, chords: PERFECT_PRE },
+        { name: "Chorus", style: "waltz", vol: 1, chords: PERFECT_CHORUS },
+        { name: "Link", style: "waltz", vol: 0.85, chords: PERFECT_LINK },
+        { name: "Verse 2", style: "waltz", vol: 0.7, chords: PERFECT_VERSE },
+        { name: "Pre-chorus", style: "waltz", vol: 0.8, chords: PERFECT_PRE },
+        { name: "Chorus", style: "waltz", vol: 1, chords: PERFECT_CHORUS },
+        { name: "Interlude", style: "waltz", vol: 0.75, chords: ["G", "Em", "C", "D"] },
+        { name: "Final chorus", style: "waltz", vol: 1, chords: PERFECT_CHORUS },
+        { name: "Link", style: "waltz", vol: 0.85, chords: PERFECT_LINK },
+        { name: "Outro", style: "waltz", vol: 0.68, chords: ["G", "C", "D"] },
       ],
-      end: "G",
+      end: "G",         // last G: strum and let it ring
     },
     jam: {
       title: "Jam G–D–Em–C",
       capo: 0,
       eighth: 0.3,
-      sections: [{ name: "Groove", style: "strum4", chords: ["G", "D", "Em", "C", "G", "D", "C", "C"] }],
+      sections: [{ name: "Groove", style: "strum4", vol: 1, chords: ["G", "D", "Em", "C", "G", "D", "C", "C"] }],
       end: "G",
     },
   };
   // bass string of each chord (0 = low E, 1 = A, 2 = D)
-  const ROOT = { G: 0, Em: 0, E: 0, F: 0, C: 1, Am: 1, A: 1, Asus2: 1, Bm7: 1, D: 2, Dm: 2 };
-  const D = (v = 0.95) => () => strum("down", v);
+  const ROOT = { G: 0, Em: 0, E: 0, F: 0, "D/F#": 0, C: 1, Am: 1, A: 1, Asus2: 1, Bm7: 1, D: 2, Dm: 2 };
+  const D = (v = 0.95, light = false) => () => strum("down", v, light);
   const U = (v = 0.6) => () => strum("up", v, true);
   const P = (s, v) => () => pluck(s, v, true);
+  // each pattern gets: chord, length in eighths, whether it starts the bar, loudness
   const PATTERNS = {
-    dddd: () => [[0, D(1)], [2, D(0.78)], [4, D(0.88)], [6, D(0.78)]],
-    soft: () => [[0, D(0.72)], [2, D(0.55)], [3, U(0.42)], [4, D(0.55)], [5, U(0.42)]],
-    strum4: () => [[0, D(1)], [2, D(0.85)], [3, U()], [5, U()], [6, D(0.85)], [7, U()]],
-    pick4: (ch) => [[0, P(ROOT[ch] ?? 0, 0.9)], [1, P(3, 0.55)], [2, P(4, 0.58)], [3, P(5, 0.62)], [4, P(4, 0.52)], [5, P(3, 0.5)], [6, P(4, 0.55)], [7, P(5, 0.5)]],
-    pick: (ch) => [[0, P(ROOT[ch] ?? 0, 0.95)], [1, P(3, 0.6)], [2, P(4, 0.62)], [3, P(5, 0.66)], [4, P(4, 0.55)], [5, P(3, 0.55)]],
-    strum6: () => [[0, D(1)], [2, D(0.8)], [3, U()], [4, D(0.8)], [5, U()]],
+    waltz: (ch, len, barStart, v = 1) => {
+      const hits = [];
+      for (let i = 0; i < len; i++) {
+        const groupStart = i % 3 === 0;
+        const level = groupStart ? (i === 0 && barStart ? 1 : 0.86) : 0.48 + Math.random() * 0.12;
+        hits.push([i, D(level * v, !groupStart)]);   // light strokes skip the two bass strings
+      }
+      return hits;
+    },
+    strum4: (ch, len, barStart, v = 1) => [[0, D(1 * v)], [2, D(0.85 * v)], [3, U(0.6 * v)], [5, U(0.6 * v)], [6, D(0.85 * v)], [7, U(0.6 * v)]],
+    strum6: (ch, len, barStart, v = 1) => [[0, D(1 * v)], [2, D(0.8 * v)], [3, U(0.6 * v)], [4, D(0.8 * v)], [5, U(0.6 * v)]],
+    pick: (ch, len, barStart, v = 1) => [[0, P(ROOT[ch] ?? 0, 0.95 * v)], [1, P(3, 0.6 * v)], [2, P(4, 0.62 * v)], [3, P(5, 0.66 * v)], [4, P(4, 0.55 * v)], [5, P(3, 0.55 * v)]],
   };
-  const BAR_LEN = { dddd: 8, soft: 8, strum4: 8, pick4: 8, pick: 6, strum6: 6 };
+  const BAR_LEN = { waltz: 6, strum4: 8, strum6: 6, pick: 6 };
   let currentSong = null, capoBeforeSong = null;
   const songBtns = { perfect: "songBtn", jam: "jamBtn" };
+
+  function muteAll() { for (let s = 0; s < 6; s++) damp(s); }
 
   function stopSong() {
     riffTimers.forEach(clearTimeout); riffTimers = [];
@@ -673,20 +696,35 @@
     const b = document.getElementById(songBtns[id]);
     if (b) { b.dataset.label = b.dataset.label || b.textContent; b.textContent = "■ Stop"; b.classList.add("on"); }
 
-    const at = (sec, fn) => riffTimers.push(setTimeout(fn, sec * 1000));
-    let t = 0.05;
+    const at = (sec, fn) => riffTimers.push(setTimeout(fn, Math.max(0, sec) * 1000));
+    const human = () => (Math.random() - 0.5) * 0.018;   // a real hand is never exactly on the grid (±9 ms)
+    let t = 0.08;
     song.sections.forEach((sec) => {
-      sec.chords.forEach((ch) => {
-        at(t - 0.02, () => {
-          setChord(ch);
-          show(`${song.title} <span class="muted">· ${sec.name} · ${ch}${capo ? " · capo " + capo : ""}</span>`);
+      const barLen = BAR_LEN[sec.style];
+      sec.chords.forEach((entry) => {
+        const parts = Array.isArray(entry) ? entry : [entry];
+        const partLen = barLen / parts.length;
+        parts.forEach((raw, pi) => {
+          const cut = raw.endsWith("!");
+          const ch = raw.replace("!", "");
+          const start = t + pi * partLen * song.eighth;
+          at(start - 0.03, () => {
+            setChord(ch);
+            show(`${song.title} <span class="muted">· ${sec.name} · ${ch}${capo ? " · capo " + capo : ""}</span>`);
+          });
+          if (cut) {
+            at(start, D(0.95 * sec.vol));
+            at(start + 1.1 * song.eighth, muteAll);   // strum and cut
+          } else {
+            PATTERNS[sec.style](ch, partLen, pi === 0, sec.vol).forEach(([pos, fn]) => at(start + pos * song.eighth + (pos ? human() : 0), fn));
+          }
         });
-        PATTERNS[sec.style](ch).forEach(([pos, fn]) => at(t + pos * song.eighth, fn));
-        t += BAR_LEN[sec.style] * song.eighth;
+        t += barLen * song.eighth;
       });
     });
-    at(t, () => { setChord(song.end); strum("down", 0.9); show(`${song.title} <span class="muted">· the end 🎶</span>`); });
-    at(t + 3, stopSong);
+    at(t - 0.03, () => setChord(song.end));
+    at(t, () => { strum("down", 0.8); show(`${song.title} <span class="muted">· the end 🎶</span>`); });
+    at(t + 4, stopSong);
     return song.title;
   }
 

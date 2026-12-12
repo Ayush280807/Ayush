@@ -515,30 +515,23 @@ body.shake { animation: shake .5s; }
 @keyframes boomFade { from { opacity: 1; } to { opacity: 0; } }
 
 /* ============ 8. GUITAR (right-handed, front view) ============ */
-.guitar-wrap { overflow-x: auto; padding: 10px 4px 26px; }
+.guitar-wrap { overflow-x: auto; padding: 10px 4px 30px; }
 .guitar {
-  position: relative; display: flex; align-items: center; height: 270px; min-width: 1000px;
+  position: relative; display: flex; align-items: center; height: 410px; min-width: 1290px;
   user-select: none; -webkit-user-select: none;
 }
-.gbody {
-  width: 280px; height: 270px; flex: none; position: relative;
-  background: var(--tex-plank); background-size: 48px 48px; border: 3px solid #000; image-rendering: pixelated;
-  clip-path: polygon(0 18px, 18px 18px, 18px 0, calc(100% - 18px) 0, calc(100% - 18px) 18px, 100% 18px, 100% calc(100% - 18px), calc(100% - 18px) calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 18px calc(100% - 18px), 0 calc(100% - 18px));
-}
-.bridge { position: absolute; left: 40px; top: 50%; width: 20px; height: 210px; transform: translateY(-50%); background: #2b1a0a; border: 2px solid #000; }
-.soundhole {
-  position: absolute; right: 30px; top: 50%; width: 130px; height: 130px; transform: translateY(-50%);
-  background: #1a0f05; border: 6px solid #6b4423; outline: 4px solid #2b1a0a;
-  clip-path: polygon(20% 0, 80% 0, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0 80%, 0 20%);
-}
-.strum-zone { position: absolute; left: 62px; right: 0; top: 38px; height: 194px; cursor: grab; z-index: 6; touch-action: none; }
+/* acoustic dreadnought body (SVG drawing inside) */
+.gbody { width: 430px; height: 410px; flex: none; position: relative; margin-right: -6px; z-index: 1; }
+.gbody-svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(4px 6px 0 rgba(0,0,0,.28)); }
+.strum-zone { position: absolute; left: 136px; right: 0; top: calc(50% - 97px); height: 194px; cursor: grab; z-index: 6; touch-action: none; }
 .strum-zone:active { cursor: grabbing; }
 .fretboard {
-  flex: 1; height: 200px; display: grid; position: relative; touch-action: none;
-  background: var(--tex-dark-plank); background-size: 48px 48px; image-rendering: pixelated;
-  border-top: 3px solid #000; border-bottom: 3px solid #000;
+  flex: 1; height: 200px; display: grid; position: relative; touch-action: none; z-index: 2;
+  background: linear-gradient(rgba(40,20,8,.35), rgba(40,20,8,.35)), var(--tex-dark-plank); background-size: auto, 48px 48px; image-rendering: pixelated;
+  border-top: 4px solid #efe4c8; border-bottom: 4px solid #efe4c8;           /* cream binding */
+  box-shadow: 0 -3px 0 #000, 0 3px 0 #000;
 }
-.fret-cell { position: relative; cursor: pointer; border-left: 4px solid #cfcfcf; box-shadow: -1px 0 0 #000; }
+.fret-cell { position: relative; cursor: pointer; border-left: 4px solid #d8d8d8; box-shadow: -1px 0 0 #000, inset 1px 0 0 #fff; }
 .fret-cell:hover { background: rgba(255,255,255,.08); }
 .fret-cell::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; z-index: 4;
@@ -546,7 +539,7 @@ body.shake { animation: shake .5s; }
 }
 .fret-cell.held::after { transform: translate(-50%, -50%) scale(1); }
 .fret-cell.pinned::after { transform: translate(-50%, -50%) scale(1); background: #55ff55; }
-.inlay { position: absolute; width: 14px; height: 14px; background: #e8e0c8; border: 2px solid #000; transform: translate(-50%, -50%); pointer-events: none; z-index: 1; }
+.inlay { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffffff, #e2ddd0 60%, #bdb6a5); border: 2px solid #000; transform: translate(-50%, -50%); pointer-events: none; z-index: 1; }
 .fret-num { position: absolute; bottom: -26px; transform: translateX(-50%); font-family: var(--title); font-size: 8px; color: #fff; text-shadow: 1px 1px #000; }
 .nut { width: 10px; height: 208px; background: #f1ead7; border: 2px solid #000; flex: none; z-index: 2; }
 .headstock {
@@ -562,7 +555,7 @@ body.shake { animation: shake .5s; }
 .peg i { width: 16px; height: 16px; background: #d9d9d9; border: 2px solid #000; box-shadow: inset -2px -2px #888; display: inline-block; }
 .peg em { font-style: normal; opacity: .8; font-size: 8px; }
 .peg:hover i { background: #ffe066; }
-.strings { position: absolute; left: 50px; right: 82px; top: 38px; height: 194px; pointer-events: none; z-index: 3; }
+.strings { position: absolute; left: 130px; right: 82px; top: calc(50% - 97px); height: 194px; pointer-events: none; z-index: 3; }
 .string { position: absolute; left: 0; right: 0; transform: translateY(-50%); background: linear-gradient(#f5f5f5, #9a9a9a); box-shadow: 0 1px 0 rgba(0,0,0,.6); }
 .string.wound { background: repeating-linear-gradient(90deg, #d8b46a 0 2px, #8a6a2a 2px 4px); }
 .string.vib { animation: vib .05s linear infinite; }
@@ -678,3 +671,17 @@ body.shake { animation: shake .5s; }
 }
 .capo-bar::before { content: ""; position: absolute; left: 2px; right: 2px; top: -12px; height: 12px; background: #c0392b; border: 2px solid #000; }
 .fret-cell.behind-capo { background: rgba(0,0,0,.28); }
+
+/* ---- Mobs ---- */
+.mob { background-size: 100% 100%; z-index: 1; transition: opacity .3s; }
+.mob.hurt { animation: hurt .35s; }
+@keyframes hurt { 0%, 60% { filter: sepia(1) saturate(6) hue-rotate(-50deg) brightness(.9); } 100% { filter: none; } }
+.mob.fuse { animation: fuse .25s steps(1) infinite, swell 1.25s ease-in forwards; }
+@keyframes fuse { 50% { filter: brightness(3) saturate(0); } }
+@keyframes swell { to { scale: 1.25 1.15; } }
+.mob.stare { animation: stare .08s linear infinite; }
+@keyframes stare { 0% { translate: -2px 0; } 50% { translate: 2px 0; } }
+.elytra {
+  display: none; position: fixed; left: 0; top: 0; z-index: 45; width: 48px; height: 24px; padding: 0; border: 0; cursor: pointer;
+  background: transparent center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 6px rgba(224, 121, 250, .8));
+}

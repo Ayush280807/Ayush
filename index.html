@@ -229,14 +229,44 @@
     <!-- ============ GUITAR ============ -->
     <section id="guitar" class="section" data-adv="🎸|Rock On|Found Ayush's guitar">
       <h2 class="sec-title"><span class="tag">new Guitar({ strings: 6 })</span> Play My Guitar</h2>
-      <p class="sec-sub">A right-handed guitar, the way you see it when I face you: body on the left, thick low E string on top. Hold a fret, then strum on the body.</p>
+      <p class="sec-sub">My acoustic guitar (dreadnought, 15 frets), the way you see it when I face you: body on the left, thick low E string on top. Hold a fret, then strum over the soundhole.</p>
 
       <div class="guitar-wrap">
         <!-- order: body | fretboard | nut | headstock (right-handed, front view) -->
         <div class="guitar" id="guitarEl">
           <div class="gbody">
-            <div class="bridge"></div>
-            <div class="soundhole"></div>
+            <!-- acoustic dreadnought body, seen from the front (neck joins on the right) -->
+            <svg class="gbody-svg" viewBox="0 0 430 410" aria-hidden="true">
+              <defs>
+                <linearGradient id="spruce" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#f0cf96"/><stop offset=".5" stop-color="#e2b46e"/><stop offset="1" stop-color="#c98f4a"/>
+                </linearGradient>
+                <pattern id="grain" width="6" height="400" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="400" fill="url(#spruce)"/><rect x="4" width="1" height="400" fill="#b9823f" opacity=".18"/>
+                </pattern>
+                <radialGradient id="burst" cx=".45" cy=".5" r=".62">
+                  <stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#4a2a10" stop-opacity=".55"/>
+                </radialGradient>
+                <linearGradient id="tort" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#5a2a12"/><stop offset=".5" stop-color="#2a1208"/><stop offset="1" stop-color="#6b3517"/>
+                </linearGradient>
+              </defs>
+              <!-- body drawn at 1.265x so it has real dreadnought proportions next to the neck -->
+              <g transform="translate(0 -3.7) scale(1.265)">
+                <path d="M335 105 C320 60 290 38 250 40 C215 42 200 62 175 62 C150 62 135 15 85 15 C25 15 4 85 4 165 C4 245 25 315 85 315 C135 315 150 268 175 268 C200 268 215 288 250 290 C290 292 320 270 335 225 Z" fill="url(#grain)" stroke="#000" stroke-width="3.2"/>
+                <path d="M335 105 C320 60 290 38 250 40 C215 42 200 62 175 62 C150 62 135 15 85 15 C25 15 4 85 4 165 C4 245 25 315 85 315 C135 315 150 268 175 268 C200 268 215 288 250 290 C290 292 320 270 335 225 Z" fill="url(#burst)"/>
+                <path d="M331 108 C317 66 288 45 250 47 C216 49 201 69 175 69 C148 69 133 22 85 22 C30 22 11 89 11 165 C11 241 30 308 85 308 C133 308 148 261 175 261 C201 261 216 281 250 283 C288 285 317 264 331 222" fill="none" stroke="#3b2412" stroke-width="4"/>
+                <path d="M258 222 C290 221 308 238 303 256 C298 272 276 278 256 272 C240 267 233 252 236 240 C239 229 247 223 258 222 Z" fill="url(#tort)" stroke="#000" stroke-width="1.6"/>
+                <circle cx="250" cy="165" r="56" fill="none" stroke="#3b2412" stroke-width="2.5"/>
+                <circle cx="250" cy="165" r="52" fill="none" stroke="#1c4f3a" stroke-width="3.2"/>
+                <circle cx="250" cy="165" r="48" fill="none" stroke="#efe2c4" stroke-width="1.6"/>
+                <circle cx="250" cy="165" r="44" fill="#140b04" stroke="#000" stroke-width="1.6"/>
+              </g>
+              <!-- bridge, saddle and pins: drawn at real size so the pins line up with the strings -->
+              <rect x="100" y="98" width="36" height="214" rx="12" fill="#3a1f0e" stroke="#000" stroke-width="2.5"/>
+              <rect x="128" y="104" width="4" height="202" fill="#f4ecd8" stroke="#000" stroke-width="1"/>
+              <circle cx="116" cy="124" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/><circle cx="116" cy="157" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/><circle cx="116" cy="189" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/><circle cx="116" cy="221" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/><circle cx="116" cy="254" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/><circle cx="116" cy="286" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/>
+            </svg>
             <div class="strum-zone" id="strumZone" title="Swipe or click across the strings to strum"></div>
           </div>
           <div class="fretboard" id="fretboard"></div>
