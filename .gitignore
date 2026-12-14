@@ -4,11 +4,9 @@
 README.md
 CODE_GUIDE.md
 
-# Claude Code session settings
-.claude/
-
-# Vercel's local link to your project (created by the `vercel` command)
-.vercel/
+# Hidden local tool/editor folders (only .vscode is shared)
+/.*/
+!/.vscode/
 
 # Installed packages, logs, secrets
 node_modules/

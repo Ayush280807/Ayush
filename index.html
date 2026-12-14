@@ -65,7 +65,6 @@
       </button>
 
       <div class="hero-inner">
-        <p class="boot-line"><span class="prompt">player@world:~$</span> <span id="typed"></span><span class="caret">█</span></p>
         <div class="logo-wrap">
           <h1 class="logo" data-text="AYUSH SHAW">AYUSH SHAW</h1>
           <span class="splash" id="splash">Now with guitar!</span>
@@ -81,7 +80,11 @@
             <a class="mc-btn" href="#contact">📞 Contact</a>
           </div>
         </div>
-        <p class="hint">Tip: use the hotbar (or keys <kbd>1</kbd>–<kbd>9</kbd>). Click the pets, or step into the portal!</p>
+        <!-- Minecraft-style chat: Ayush's commands get typed into the chat bar, then sent -->
+        <div class="mc-chat" aria-label="Chat">
+          <ol class="chat-log" id="chatLog"></ol>
+          <p class="chat-input"><span class="chat-arrow">&gt;</span> <span id="typed"></span><span class="caret">_</span></p>
+        </div>
       </div>
       <div class="ground" data-pets="hero"></div>
     </header>

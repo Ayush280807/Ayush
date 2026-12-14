@@ -898,15 +898,27 @@
   function advancement(icon, title, desc, type = "adv") {
     if (granted.has(title)) return;
     granted.add(title);
-    const wrap = $("#toasts"); if (!wrap) return;
     const t = document.createElement("div");
     t.className = "toast";
     const label = type === "challenge" ? "Challenge Complete!" : type === "goal" ? "Goal Reached!" : "Advancement Made!";
     t.innerHTML = `<div class="road-icon">${icon}</div><div><p class="t1" style="${type === "challenge" ? "color:#ff55ff" : ""}">${label}</p><p class="t2">${title}</p><p class="t3">${desc}</p></div>`;
-    wrap.appendChild(t);
-    setTimeout(() => t.remove(), 4200);
-    sfx(type === "challenge" ? 988 : 784, 0.12, "triangle", 0.07);
-    setTimeout(() => sfx(type === "challenge" ? 1319 : 1047, 0.16, "triangle", 0.07), 110);
+    toastQueue.push({ t, type });
+    pumpToasts();
+  }
+  /* advancement pop-ups wait their turn, so they never pile up over the page */
+  const toastQueue = [];
+  let toastsShown = 0;
+  function pumpToasts() {
+    const wrap = $("#toasts"); if (!wrap) return;
+    const max = innerWidth < 700 ? 1 : 2;
+    while (toastsShown < max && toastQueue.length) {
+      const { t, type } = toastQueue.shift();
+      toastsShown++;
+      wrap.appendChild(t);
+      sfx(type === "challenge" ? 988 : 784, 0.12, "triangle", 0.07);
+      setTimeout(() => sfx(type === "challenge" ? 1319 : 1047, 0.16, "triangle", 0.07), 110);
+      setTimeout(() => { t.remove(); toastsShown--; pumpToasts(); }, 3600);
+    }
   }
 
   function observeSections() {
@@ -998,15 +1010,41 @@
     const next = () => { si = (si + 1 + Math.floor(Math.random() * (SPLASHES.length - 1))) % SPLASHES.length; sp.textContent = SPLASHES[si]; };
     if (sp) { next(); setInterval(next, 4000); $(".logo")?.addEventListener("click", () => { next(); }); }
 
-    const typed = $("#typed");
-    const cmds = ["whoami", "cd projects/suryantra", "python packsmart_ai.py", "git push veridian-bank", "./guitar --song perfect", "unlock --skill next"];
-    let ci = 0, ch = 0, del = false;
-    (function type() {
-      if (!typed) return;
-      const s = cmds[ci];
-      if (!del) { typed.textContent = s.slice(0, ++ch); if (ch === s.length) { del = true; return setTimeout(type, 1600); } }
-      else { typed.textContent = s.slice(0, --ch); if (ch === 0) { del = false; ci = (ci + 1) % cmds.length; } }
-      setTimeout(type, del ? 35 : 80);
+    /* Minecraft chat: "say" lines are typed into the chat bar, then sent as <Ayush> messages;
+       the other lines appear instantly, like server messages. Only the last 4 lines stay. */
+    const log = $("#chatLog"), typed = $("#typed");
+    const CHAT = [
+      { sys: [["Ayush joined the game", "c-yellow"]] },
+      { sys: [["Tip: hotbar keys 1–9 · click the animals · try the portal!", "c-gray"]] },
+      { say: "hey! I build hardware + software 👋" },
+      { say: "/cd projects/suryantra" },
+      { sys: [["Ayush has made the advancement ", ""], ["[1st Prize – TechFest]", "c-green"]] },
+      { say: "python packsmart_ai.py" },
+      { say: "git push veridian-bank" },
+      { sys: [["Ayush has completed the challenge ", ""], ["[3rd Place – SIH Hackathon]", "c-purple"]] },
+      { say: "./guitar --song perfect 🎸" },
+      { sys: [["Tip: hotbar keys 1–9 · click the animals · try the portal!", "c-gray"]] },
+      { say: "unlock --skill next ⛏️" },
+    ];
+    const post = (parts) => {
+      const li = document.createElement("li");
+      for (const [text, cls] of parts) { const s = document.createElement("span"); if (cls) s.className = cls; s.textContent = text; li.appendChild(s); }
+      log.appendChild(li);
+      while (log.children.length > 4) log.firstElementChild.remove();
+    };
+    let ci = 0;
+    (function nextLine() {
+      if (!log || !typed) return;
+      const m = CHAT[ci];
+      ci = ci + 1 < CHAT.length ? ci + 1 : 2;          // after the first loop, skip the "joined" line
+      if (m.sys) { post(m.sys); return setTimeout(nextLine, 1800); }
+      const chars = Array.from(m.say);                  // Array.from keeps emojis whole
+      let n = 0;
+      (function type() {
+        typed.textContent = chars.slice(0, ++n).join("");
+        if (n < chars.length) return setTimeout(type, 65 + Math.random() * 50);
+        setTimeout(() => { typed.textContent = ""; post([["<Ayush> ", "c-name"], [m.say, ""]]); setTimeout(nextLine, 1500); }, 450);
+      })();
     })();
 
     const cf = $("#codeFloat");
@@ -1646,6 +1684,13 @@ Type <span class="cmd">help</span> to see what you can do. Use ↑/↓ for histo
     clickParticles();
     blockClicks();
     terminal();
+    // safety net: anything already on screen fades in even if the browser was slow to report it
+    const showVisible = () => $$(".proj-card:not(.in), .road-step:not(.in)").forEach((e) => {
+      const r = e.getBoundingClientRect();
+      if (r.top < innerHeight && r.bottom > 0) e.classList.add("in");
+    });
+    setTimeout(showVisible, 900);
+    addEventListener("pageshow", () => setTimeout(showVisible, 300));
     $("#creeperBtn")?.addEventListener("click", (e) => creeper(e.currentTarget));
     setTimeout(() => advancement("🌍", "Welcome to Ayush's World", "Spawned on the portfolio"), 900);
   }

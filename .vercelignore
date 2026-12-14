@@ -1,6 +1,6 @@
 # Files that stay on your computer and are NOT uploaded to Vercel
-.claude
-.vscode
+# every hidden folder (.git, .vercel, .vscode, tool settings…)
+.*/
 server.js
 package.json
 README.md
