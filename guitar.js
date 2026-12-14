@@ -11,9 +11,14 @@
 
   /* ---------------- AUDIO ---------------- */
   const Audio = {
-    ctx: null, master: null, out: null, muted: false, cache: new Map(),
+    ctx: null, master: null, out: null, muted: false, cache: new Map(), unlocked: false,
 
+    /* Browsers only allow sound after the visitor's first click / tap / key press.
+       Until then ensure() returns null and every sound quietly skips itself
+       (no "AudioContext was not allowed to start" warnings in the console). */
     ensure() {
+      const active = this.unlocked || (navigator.userActivation && navigator.userActivation.hasBeenActive);
+      if (!active) return null;
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
@@ -201,6 +206,10 @@
       s.connect(hp); hp.connect(this.master); s.start();
     },
   };
+
+  // the visitor's first click / tap / key press unlocks sound (browser autoplay rule)
+  ["pointerdown", "keydown", "touchstart"].forEach((ev) =>
+    window.addEventListener(ev, () => { Audio.unlocked = true; }, { capture: true, once: true, passive: true }));
 
   /* ---------------- MUSIC DATA ---------------- */
   const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
