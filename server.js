@@ -8,6 +8,17 @@ const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 5500;
+
+// use the same security headers as the live site (from vercel.json), so problems show up locally first.
+// HTTPS-only rules are skipped because this local server is plain http.
+const SECURITY = {};
+try {
+  const v = JSON.parse(fs.readFileSync(path.join(__dirname, "vercel.json"), "utf8"));
+  for (const h of (v.headers || []).flatMap((x) => x.headers)) {
+    if (h.key === "Strict-Transport-Security") continue;
+    SECURITY[h.key] = h.value.replace(/;\s*upgrade-insecure-requests/, "");
+  }
+} catch (_) {}
 const ROOT = __dirname;
 
 // file extension -> content type the browser needs
@@ -38,7 +49,7 @@ http
 
     fs.readFile(filePath, (err, data) => {
       if (err) { res.writeHead(404); return res.end("404 — file not found"); }
-      res.writeHead(200, { "Content-Type": TYPES[path.extname(filePath).toLowerCase()] || "application/octet-stream" });
+      res.writeHead(200, { ...SECURITY, "Content-Type": TYPES[path.extname(filePath).toLowerCase()] || "application/octet-stream" });
       res.end(data);
     });
   })

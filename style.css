@@ -76,7 +76,9 @@ body {
   overflow-x: hidden; transition: background .8s;
   text-rendering: optimizeLegibility;
 }
-canvas, .ground, .strata, .pet, #cursorPet, .tex { image-rendering: pixelated; }
+canvas, .ground, .strata, .tex { image-rendering: pixelated; }
+/* animals, mobs and flyers are pre-smoothed (Scale2x), so let the browser blend their edges */
+.pet, #cursorPet, .flyer { image-rendering: auto; }
 ::selection { background: var(--accent-bright); color: #000; }
 a { color: inherit; }
 b { font-weight: 700; }
@@ -681,7 +683,18 @@ body.shake { animation: shake .5s; }
 @keyframes swell { to { scale: 1.25 1.15; } }
 .mob.stare { animation: stare .08s linear infinite; }
 @keyframes stare { 0% { translate: -2px 0; } 50% { translate: 2px 0; } }
-.elytra {
-  display: none; position: fixed; left: 0; top: 0; z-index: 45; width: 48px; height: 24px; padding: 0; border: 0; cursor: pointer;
-  background: transparent center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 6px rgba(224, 121, 250, .8));
+.flyer {
+  display: none; position: fixed; left: 0; top: 0; z-index: 45; padding: 0; border: 0; cursor: pointer;
+  background: transparent center / 100% 100% no-repeat;
 }
+.elytra { width: 48px; height: 24px; filter: drop-shadow(0 0 6px rgba(224, 121, 250, .8)); }
+.ghast { width: 80px; height: 80px; opacity: .95; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
+.pet { background-size: 100% 100%; }
+.pet.shiver { animation: stare .09s linear infinite; }
+.egg { position: absolute; bottom: 4px; font-size: 18px; pointer-events: none; z-index: 4; animation: egg 2.6s ease-out forwards; }
+@keyframes egg { 0% { transform: translateY(-20px); } 15% { transform: translateY(0); } 25% { transform: translateY(-6px); } 35%, 85% { transform: translateY(0); opacity: 1; } 100% { opacity: 0; } }
+.shulker-bullet {
+  position: fixed; width: 12px; height: 12px; margin-left: -6px; z-index: 46; pointer-events: none;
+  background: #f5f0c8; border: 2px solid #c9b8e8; box-shadow: 0 0 10px #f5f0c8; animation: bullet .9s ease-out forwards;
+}
+@keyframes bullet { to { transform: translateY(-260px) rotate(540deg); opacity: 0; } }

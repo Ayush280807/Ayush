@@ -104,20 +104,44 @@
   /* =========================================================
      PIXEL SPRITES
      ========================================================= */
-  function sprite(rows, pal, scale = 4) {
-    const w = Math.max(...rows.map((r) => r.length)), h = rows.length;
+  /* Smoother pixels: Scale2x (also called EPX), a classic pixel-art upscaler.
+     Every art pixel becomes 2x2; a corner borrows its neighbour's colour when two neighbours
+     agree, so stair-step diagonals turn into smooth slopes while colours stay crisp.
+     Three passes = 8x the detail; the browser then shrinks it to the on-screen size. */
+  function scale2x(g) {
+    const h = g.length, w = g[0].length, out = [];
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? "." : g[y][x]);
+    for (let y = 0; y < h; y++) {
+      let r0 = "", r1 = "";
+      for (let x = 0; x < w; x++) {
+        const p = g[y][x], A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
+        r0 += (C === A && C !== D && A !== B ? A : p) + (A === B && A !== C && B !== D ? B : p);
+        r1 += (D === C && D !== B && C !== A ? C : p) + (B === D && B !== A && D !== C ? D : p);
+      }
+      out.push(r0, r1);
+    }
+    return out;
+  }
+  const SMOOTH_PASSES = 3;
+  function sprite(rows, pal, scale = 4, smooth = true) {
+    const w0 = Math.max(...rows.map((r) => r.length));
+    let g = rows.map((r) => r.padEnd(w0, "."));
+    let px = scale;
+    if (smooth) { for (let i = 0; i < SMOOTH_PASSES; i++) g = scale2x(g); px = 1; }
     const c = document.createElement("canvas");
-    c.width = w * scale; c.height = h * scale;
-    const g = c.getContext("2d");
-    rows.forEach((row, y) => [...row.padEnd(w, ".")].forEach((ch, x) => {
-      if (ch === "." || !pal[ch]) return;
-      g.fillStyle = pal[ch]; g.fillRect(x * scale, y * scale, scale, scale);
-    }));
+    c.width = g[0].length * px; c.height = g.length * px;
+    const ctx = c.getContext("2d");
+    g.forEach((row, y) => { for (let x = 0; x < row.length; x++) {
+      const ch = row[x];
+      if (ch === "." || !pal[ch]) continue;
+      ctx.fillStyle = pal[ch]; ctx.fillRect(x * px, y * px, px, px);
+    } });
     return c.toDataURL();
   }
 
   const PETS = {
     cat: {
+      name: "Cat", voice: "meow", hearts: true,
       pal: { o: "#e8a33d", d: "#b86b1d", w: "#fff4e0", k: "#222", p: "#f49ac1" },
       body: [
         "...........o...o",
@@ -133,6 +157,7 @@
       lines: ["Meow~ 🐱", "I sit on Ayush's keyboard", "console.log('purr')", "Feed me, human!"],
     },
     dog: {
+      name: "Dog", voice: "bark", hearts: true,
       pal: { w: "#eeeeee", g: "#9a9a9a", k: "#222", r: "#d33a3a" },
       body: [
         "..........g.....",
@@ -148,6 +173,7 @@
       lines: ["Woof! 🐶", "Ayush takes me on walks", "Did someone say fetch?", "Good boy.exe running"],
     },
     axolotl: {
+      name: "Axolotl", voice: "squeak", hearts: true,
       pal: { p: "#f7a6c8", q: "#d9709d", m: "#e0459a", k: "#222" },
       body: [
         "..........m.m...",
@@ -161,6 +187,7 @@
       lines: ["blub blub 🫧", "I'm the coolest pet here", "Playing dead... jk", "Splash!"],
     },
     chicken: {
+      name: "Chicken", voice: "cluck", hearts: true,
       pal: { w: "#ffffff", g: "#d8d8d8", r: "#e23b3b", y: "#f2b632", k: "#222" },
       body: [
         "..........ww....",
@@ -174,70 +201,234 @@
       legs: [["....y...y.......", "...yy..yy......."], [".....y.y........", "....yy.yy......."]],
       lines: ["Bawk! 🐔", "I lay eggs, Ayush lays code", "cluck.exe", "Why did I cross the page?"],
     },
+    cow: {
+      name: "Cow", voice: "moo", hearts: true,
+      pal: { w: "#f1f1f1", g: "#cfcfcf", k: "#3b2a20", e: "#111", p: "#e6a4a4", h: "#e8e0c8" },
+      body: [
+        "............h..h",
+        "...........kkkkk",
+        "w..........kewkk",
+        "w.wwkkwwwwwkwwww",
+        "wwwkkkkwwwwwwppp",
+        ".wwwkkwwwkkwwppp",
+        "..wwwwwwkkkwww..",
+        "..gwwwwwwwwwwg..",
+        "..wwwwpwwwwwww..",
+      ],
+      legs: [["..kw.kw....kw.kw", "..kw.kw....kw.kw", "..gg.gg....gg.gg"], ["...kw.kw..kw.kw.", "...kw.kw..kw.kw.", "...gg.gg..gg.gg."]],
+      lines: ["Moooo! 🐮", "🥛 Got milk?", "I'm outstanding in my field", "Moo-ve along, nothing to see"],
+    },
+    strider: {
+      name: "Strider", voice: "warble", speed: 0.45,
+      pal: { r: "#b8403a", R: "#8c2c28", s: "#e3d6c8", e: "#1a1a1a", m: "#4a1414", l: "#7a2a26" },
+      cold: { r: "#7d5a9a", R: "#5d3f78", l: "#4f3566", m: "#2e1a40" },
+      body: [
+        "...s..s.s..s.s..",
+        "..s..s..s.s..s..",
+        "..rrrrrrrrrrrr..",
+        "..rrrrrrrrrerr..",
+        "..rRrrrrrrrrrr..",
+        "..rrrrrrrmmmmr..",
+        "..rrRrrrrrrrRr..",
+        "..RRRRRRRRRRRR..",
+      ],
+      legs: [
+        ["....ll....ll....", "....ll....ll....", "....ll....ll....", "....ll....ll....", "....ll....ll....", "...lll...lll...."],
+        ["....ll....ll....", "....ll....ll....", "....ll.....ll...", "....ll.....ll...", "...ll......ll...", "..lll......lll.."],
+      ],
+      lines: ["Brrr! Where's the lava? 🥶", "*happy lava warble*", "I walk on lava, you walk on bugs", "Saddle me up!"],
+    },
+    hoglin: {
+      name: "Hoglin", voice: "grunt", speed: 0.4,
+      pal: { h: "#b88262", H: "#936045", m: "#e0b878", t: "#f4ecd8", e: "#1a1a1a", n: "#a8665a" },
+      body: [
+        "....mmmmmm......",
+        "..hhhhhhhhhmm...",
+        ".hhhhhhhhhhhhhh.",
+        "hhHhhhhhhhhhheh.",
+        "hhhhhhHhhhhhhhhn",
+        "hhhhhhhhhhhhhhnn",
+        ".hhhHhhhhhhhhtnt",
+        ".hhhhhhhhhhhh...",
+      ],
+      legs: [["..hH..hH..hH.hH.", "..hH..hH..hH.hH.", "..HH..HH..HH.HH."], ["...hH.hH...hHhH.", "...hH.hH...hHhH.", "...HH.HH...HHHH."]],
+      lines: ["*GRUNT* 🐗", "CHAAARGE!", "Don't bring warped fungus near me", "I'm a big pig with big feelings"],
+    },
+    magma: {
+      name: "Magma cube", voice: "squish", speed: 0.5,
+      pal: { d: "#2a0d0b", r: "#5e1c12", o: "#ff7a1a", O: "#ffb02e", y: "#ffe066" },
+      body: [],
+      legs: [
+        ["..dddddddddddd..", "..drrrrrrrrrrd..", "..dooOoooooOod..", "..drrrrrryyrrd..", "..drrrrrryyrrd..", "..dOooooooooOd..", "..drrrrrrrrrrd..", "..doooooOooood..", "..drrrrrrrrrrd..", "..dddddddddddd.."],
+        ["................", "................", ".dddddddddddddd.", ".drrrrrrrrrrrrd.", ".dooOoooooooOod.", ".drrrrrrrryyrrd.", ".dOooooooooooOd.", ".drrrrrrrrrrrrd.", ".doooooOooooood.", ".dddddddddddddd."],
+      ],
+      lines: ["*boing* 🔥", "Hot stuff coming through!", "I'm 100% lava, 0% bugs", "Squish!"],
+    },
+    shulker: {
+      name: "Shulker", voice: "shulker", speed: 0,
+      pal: { p: "#a77fb5", P: "#835a93", d: "#5f3d6d", y: "#e3dc84", k: "#2a2a2a" },
+      body: [],
+      legs: [
+        ["..PPPPPPPPPPPP..", "..PppppppppppP..", "..PpppPppppppP..", "..PPPPPPPPPPPP..", "..dddddddddddd..", "..dppppppppppd..", "..dpppPpppppPd..", "..dppppppppppd..", "..dppPpppppppd..", "..dddddddddddd.."],
+        ["..PPPPPPPPPPPP..", "..PppppppppppP..", "..PpppPppppppP..", "..PPPPPPPPPPPP..", "..dddddddddddd..", "..dppppppppppd..", "..dpppPpppppPd..", "..dppppppppppd..", "..dppPpppppppd..", "..dddddddddddd.."],
+      ],
+      open: ["..PPPPPPPPPPPP..", "..PppppppppppP..", "..PPPPPPPPPPPP..", "....yyyyyyyy....", "....ykyyyyky....", "..dddddddddddd..", "..dppppppppppd..", "..dpppPpppppPd..", "..dppPpppppppd..", "..dddddddddddd.."],
+      lines: ["*peek* 👀", "Pew! Levitation for everyone!", "I live in a box. It's fine.", "Knock knock. Who's there? Shulker."],
+    },
+    endermite: {
+      name: "Endermite", voice: "chitter", speed: 0.8,
+      pal: { g: "#2d2238", p: "#6d4791", P: "#9a72c4", k: "#120a18" },
+      body: ["....gpPpgpPpg...", "..gpPpppPpppPpg.", ".gpPpppPpppPppkp"],
+      legs: [["..g.g.g.g.g.g..."], ["...g.g.g.g.g.g.."]],
+      lines: ["*skitter skitter*", "Tiny but mighty 💜", "Endermen hate me. Ask them why.", "I came out of an ender pearl!"],
+    },
   };
   const petFrames = {};
   for (const [k, p] of Object.entries(PETS)) petFrames[k] = p.legs.map((l) => sprite([...p.body, ...l], p.pal));
+  petFrames.striderCold = PETS.strider.legs.map((l) => sprite([...PETS.strider.body, ...l], { ...PETS.strider.pal, ...PETS.strider.cold }));
+  petFrames.shulkerOpen = sprite(PETS.shulker.open, PETS.shulker.pal);
+  const petSize = (k) => { const p = PETS[k], rows = p.body.length + p.legs[0].length, cols = Math.max(...[...p.body, ...p.legs[0]].map((r) => r.length)); return [cols * 4, rows * 4]; };
+
+  /* which animals live where: "hero" = the grass under the title, "footer" = the ground at the bottom */
+  const DIM_PETS = {
+    overworld: { hero: ["dog", "cow", "chicken"], footer: ["cat", "dog", "chicken", "cow", "axolotl"] },
+    nether: { hero: ["strider", "hoglin", "magma"], footer: ["hoglin", "strider", "magma", "strider"] },
+    end: { hero: ["shulker", "endermite"], footer: ["shulker", "endermite", "shulker", "endermite"] },
+  };
 
   const clickedPets = new Set();
-  function petTalk(kind, host, x) {
-    const p = PETS[kind];
+  function petTalk(w, text) {
+    const p = PETS[w.kind], host = w.ground, x = w.x + w.w / 2;
     const b = document.createElement("div");
     b.className = "pet-bubble";
-    b.textContent = p.lines[Math.floor(Math.random() * p.lines.length)];
+    b.textContent = text || p.lines[Math.floor(Math.random() * p.lines.length)];
     b.style.left = x + "px";
+    b.style.bottom = `calc(100% + ${w.h + 4}px)`;
     host.appendChild(b);
-    setTimeout(() => b.remove(), 1800);
+    setTimeout(() => b.remove(), 1900);
+    if (!p.hearts) return;
     for (let i = 0; i < 4; i++) {
       const h = document.createElement("span");
       h.className = "heart-p"; h.textContent = "❤️";
       h.style.left = x - 20 + Math.random() * 40 + "px";
-      h.style.bottom = 120 + Math.random() * 20 + "px";
+      h.style.bottom = 70 + w.h + Math.random() * 20 + "px";
       h.style.animationDelay = i * 0.1 + "s";
       host.appendChild(h);
       setTimeout(() => h.remove(), 1500);
     }
-    sfx(kind === "dog" ? 300 : kind === "cat" ? 900 : kind === "chicken" ? 1200 : 600, 0.12, "triangle", 0.1);
-    clickedPets.add(kind);
-    if (clickedPets.size === 4) advancement("🐾", "Pet Whisperer", "Petted all four pets", "challenge");
   }
 
-  function spawnPets() {
-    const walkers = [];
+  /* levitation (from the shulker): rise, bob, float back down */
+  const LEV_TIME = 170;
+  function levY(w, dt) {
+    if (!(w.lev > 0)) return 0;
+    w.lev -= dt;
+    const k = Math.max(0, Math.min(1, (LEV_TIME - w.lev) / 35, w.lev / 35));
+    return -70 * k + Math.sin(w.lev / 8) * 4 * k;
+  }
+
+  /* what each animal does when clicked (its voice plays for all of them) */
+  const PET_REACT = {
+    chicken(w) {                                  // lays an egg
+      const egg = document.createElement("span");
+      egg.className = "egg"; egg.textContent = "🥚";
+      egg.style.left = w.x + w.w * (w.dir > 0 ? 0.2 : 0.8) + "px";
+      w.ground.appendChild(egg);
+      setTimeout(() => egg.remove(), 2600);
+    },
+    strider(w) {                                  // out of lava = cold and purple, shivering
+      w.cold = 220; w.idle = 220;
+      w.el.classList.add("shiver");
+      setTimeout(() => w.el.classList.remove("shiver"), 3600);
+    },
+    hoglin(w) { w.fast = 140; w.hop = 0; },       // charges!
+    endermite(w) { w.fast = 110; w.hop = 0; },     // scurries away
+    magma(w) {                                    // big bounce + lava sparks
+      w.hopH = 70;
+      const r = w.el.getBoundingClientRect();
+      particles(r.left + r.width / 2, r.bottom, ["#ff7a1a", "#ffb02e", "#ffe066", "#5e1c12"], 16);
+    },
+    shulker(w) {                                  // opens, fires a bullet, everything nearby levitates
+      w.el.style.backgroundImage = `url(${petFrames.shulkerOpen})`;
+      setTimeout(() => { if (w.el.isConnected) w.el.style.backgroundImage = `url(${petFrames.shulker[0]})`; }, 1600);
+      const r = w.el.getBoundingClientRect();
+      const bullet = document.createElement("div");
+      bullet.className = "shulker-bullet";
+      bullet.style.left = r.left + r.width / 2 + "px"; bullet.style.top = r.top + "px";
+      document.body.appendChild(bullet);
+      setTimeout(() => bullet.remove(), 900);
+      setTimeout(() => {
+        [...petWalkers, ...mobWalkers].forEach((o) => { if (o.ground === w.ground && o !== w) o.lev = LEV_TIME; });
+        advancement("🎈", "Great View From Up Here", "A shulker bullet made everyone levitate");
+      }, 450);
+    },
+  };
+
+  function petClick(w) {
+    const p = PETS[w.kind];
+    if (w.kind !== "shulker") { w.hop = 1; w.hopH = w.hopH || 26; }
+    w.idle = Math.max(w.idle, 90);
+    mobSound(p.voice);
+    petTalk(w);
+    PET_REACT[w.kind]?.(w);
+    clickedPets.add(w.kind);
+    if (["cat", "dog", "chicken", "cow", "axolotl"].every((k) => clickedPets.has(k))) advancement("🐾", "Pet Whisperer", "Petted every animal in the Overworld", "challenge");
+    if (["strider", "hoglin", "magma"].every((k) => clickedPets.has(k))) advancement("🌋", "Nether Safari", "Met a strider, a hoglin and a magma cube");
+    if (["shulker", "endermite"].every((k) => clickedPets.has(k))) advancement("🟪", "End Zoologist", "Met a shulker and an endermite");
+  }
+
+  let petWalkers = [], petsReady = false;
+  function setPets(dim) {
+    petWalkers.forEach((w) => w.el.remove());
+    petWalkers = [];
     $$("[data-pets]").forEach((ground) => {
-      ground.dataset.pets.split(",").forEach((kind, i) => {
-        if (!PETS[kind]) return;
+      const slot = ground.dataset.pets;
+      let kinds = (DIM_PETS[dim] || DIM_PETS.overworld)[slot] || [];
+      if (innerWidth < 600) kinds = kinds.slice(0, slot === "hero" ? 2 : 3);    // keep phones tidy
+      kinds.forEach((kind) => {
+        const p = PETS[kind], [pw, ph] = petSize(kind);
         const el = document.createElement("div");
-        el.className = "pet";
+        el.className = `pet pet-${kind}`;
+        el.style.width = pw + "px"; el.style.height = ph + "px";
         el.style.backgroundImage = `url(${petFrames[kind][0]})`;
-        if (kind === "axolotl" || kind === "chicken") el.style.height = "40px";
-        el.title = `${kind} — click me!`;
+        el.title = `${p.name} — click me!`;
         ground.appendChild(el);
-        const w = { el, kind, ground, x: 60 + Math.random() * Math.max(100, ground.clientWidth - 160), dir: Math.random() < 0.5 ? -1 : 1, speed: 0.5 + Math.random() * 0.5, idle: 0, frame: 0, ft: 0, hop: 0 };
-        el.addEventListener("click", (e) => {
-          e.stopPropagation();
-          w.hop = 1; w.idle = 90;
-          petTalk(kind, ground, w.x + 32);
-        });
-        walkers.push(w);
+        const w = { el, kind, ground, w: pw, h: ph, x: 20 + Math.random() * Math.max(60, ground.clientWidth - pw - 40), dir: Math.random() < 0.5 ? -1 : 1,
+          speed: p.speed ?? 0.5 + Math.random() * 0.5, idle: 0, frame: 0, ft: 0, hop: 0, hopH: 26, lev: 0, fast: 0, cold: 0 };
+        el.addEventListener("click", (e) => { e.stopPropagation(); petClick(w); });
+        petWalkers.push(w);
       });
     });
+  }
 
+  const setBg = (w, url) => { if (w.bg !== url) { w.bg = url; w.el.style.backgroundImage = `url(${url})`; } };
+  function spawnPets() {
+    petsReady = true;
+    setPets(dimension);
     let last = performance.now();
     function tick(now) {
       const dt = Math.min(50, now - last) / 16.67; last = now;
-      walkers.forEach((w) => {
-        const max = w.ground.clientWidth - 70;
-        if (w.idle > 0) { w.idle -= dt; }
-        else {
-          w.x += w.dir * w.speed * dt;
+      petWalkers.forEach((w) => {
+        const max = w.ground.clientWidth - w.w - 10;
+        const fast = w.fast > 0;
+        if (fast) w.fast -= dt;
+        if (w.cold > 0) w.cold -= dt;
+        const frames = w.kind === "strider" && w.cold > 0 ? petFrames.striderCold : petFrames[w.kind];
+        if (w.speed > 0 && (fast || w.idle <= 0)) {
+          w.x += w.dir * w.speed * (fast ? 4 : 1) * dt;
           if (w.x < 10 || w.x > max) { w.dir *= -1; w.x = Math.max(10, Math.min(max, w.x)); }
-          if (Math.random() < 0.004) w.idle = 60 + Math.random() * 140;
-          if (Math.random() < 0.002) w.dir *= -1;
-          w.ft += dt;
-          if (w.ft > 9) { w.ft = 0; w.frame ^= 1; w.el.style.backgroundImage = `url(${petFrames[w.kind][w.frame]})`; }
+          if (!fast && Math.random() < 0.004) w.idle = 60 + Math.random() * 140;
+          if (Math.random() < (fast ? 0.01 : 0.002)) w.dir *= -1;
+          w.ft += dt * (fast ? 2.5 : 1);
+          if (w.ft > 9) { w.ft = 0; w.frame ^= 1; }
+          setBg(w, frames[w.frame]);
+        } else if (w.idle > 0) {
+          w.idle -= dt;
+          if (w.kind === "strider") setBg(w, frames[w.frame]);   // shows the cold purple look while it stands still
         }
-        if (w.hop > 0) w.hop = Math.max(0, w.hop - 0.06 * dt);
-        const y = w.hop > 0 ? -Math.sin(w.hop * Math.PI) * 26 : 0;
+        if (w.hop > 0) w.hop = Math.max(0, w.hop - 0.05 * dt);
+        else w.hopH = 26;
+        const y = (w.hop > 0 ? -Math.sin(w.hop * Math.PI) * w.hopH : 0) + levY(w, dt);
         w.el.style.left = w.x + "px";
         w.el.style.transform = `translateY(${y}px) scaleX(${w.dir})`;
       });
@@ -316,6 +507,66 @@
     const t = ctx.currentTime, out = au.master;
     const noise = (dur) => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; return s; };
     const env = (g, peak, a, dur) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); };
+    // one voiced sound: oscillator (+ wobble) -> filters (shape the vowel) -> volume envelope
+    const tone = ({ type = "sawtooth", f, dur, peak = 0.2, a = 0.02, at = 0, filt = [], vib = null }) => {
+      const t0 = t + at, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f[0][1], t0);
+      for (const [d, v] of f.slice(1)) o.frequency.linearRampToValueAtTime(v, t0 + d);
+      let node = o;
+      for (const fl of filt) {
+        const b = ctx.createBiquadFilter(); b.type = fl.type; b.Q.value = fl.q || 1;
+        b.frequency.setValueAtTime(fl.f[0][1], t0);
+        for (const [d, v] of fl.f.slice(1)) b.frequency.linearRampToValueAtTime(v, t0 + d);
+        node.connect(b); node = b;
+      }
+      if (vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = vib[0]; lg.gain.value = vib[1]; l.connect(lg); lg.connect(o.frequency); l.start(t0); l.stop(t0 + dur + 0.05); }
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a);
+      g.gain.setValueAtTime(peak, t0 + Math.max(a, dur * 0.55)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      node.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.05);
+    };
+    // a puff of filtered noise (breath, squelch, click)
+    const burst = ({ dur, peak = 0.2, at = 0, type = "bandpass", f = 1000, q = 1 }) => {
+      const t0 = t + at, src = noise(dur), b = ctx.createBiquadFilter(), g = ctx.createGain();
+      b.type = type; b.frequency.value = f; b.Q.value = q;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + Math.min(0.01, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(b); b.connect(g); g.connect(out); src.start(t0); src.stop(t0 + dur + 0.02);
+    };
+    const VOICES = {
+      meow: () => tone({ f: [[0, 520], [0.12, 820], [0.45, 640], [0.65, 430]], dur: 0.7, peak: 0.22, a: 0.04, vib: [6, 12],
+        filt: [{ type: "bandpass", q: 2.2, f: [[0, 900], [0.15, 1700], [0.6, 750]] }, { type: "lowpass", f: [[0, 3200]] }] }),
+      bark: () => [0, 0.24].forEach((at) => {
+        tone({ at, f: [[0, 420], [0.09, 230]], dur: 0.15, peak: 0.32, a: 0.005, filt: [{ type: "bandpass", q: 1.3, f: [[0, 1100], [0.1, 700]] }] });
+        burst({ at, dur: 0.09, peak: 0.18, f: 1600, q: 0.8 });
+      }),
+      cluck: () => {
+        [0, 0.1, 0.18].forEach((at) => tone({ type: "square", at, f: [[0, 950], [0.05, 620]], dur: 0.07, peak: 0.1, a: 0.004, filt: [{ type: "bandpass", q: 3, f: [[0, 1400]] }] }));
+        tone({ type: "square", at: 0.32, f: [[0, 1050], [0.18, 680]], dur: 0.22, peak: 0.12, a: 0.01, filt: [{ type: "bandpass", q: 2.5, f: [[0, 1500], [0.2, 1100]] }] });
+      },
+      moo: () => {
+        tone({ f: [[0, 118], [0.3, 136], [1.1, 98]], dur: 1.25, peak: 0.32, a: 0.12, vib: [5, 2.5], filt: [{ type: "lowpass", q: 5, f: [[0, 320], [0.35, 950], [1.2, 330]] }] });
+        tone({ type: "square", f: [[0, 59], [0.3, 68], [1.1, 49]], dur: 1.2, peak: 0.08, a: 0.15, filt: [{ type: "lowpass", f: [[0, 400]] }] });
+      },
+      squeak: () => [0, 0.17].forEach((at) => tone({ type: "sine", at, f: [[0, 1300], [0.06, 1900], [0.13, 1500]], dur: 0.14, peak: 0.14, a: 0.01 })),
+      warble: () => tone({ type: "triangle", f: [[0, 330], [0.35, 520], [0.5, 420]], dur: 0.55, peak: 0.26, a: 0.03, vib: [26, 70], filt: [{ type: "bandpass", q: 1.2, f: [[0, 900]] }] }),
+      grunt: () => {
+        tone({ f: [[0, 95], [0.4, 62]], dur: 0.5, peak: 0.36, a: 0.02, vib: [17, 9], filt: [{ type: "lowpass", q: 3, f: [[0, 560], [0.45, 240]] }] });
+        burst({ dur: 0.3, peak: 0.16, type: "lowpass", f: 450 });
+      },
+      squish: () => {
+        tone({ type: "sine", f: [[0, 190], [0.18, 52]], dur: 0.26, peak: 0.45, a: 0.005 });
+        burst({ dur: 0.16, peak: 0.24, f: 650, q: 2.5 }); burst({ at: 0.05, dur: 0.12, peak: 0.12, f: 380, q: 3 });
+      },
+      shulker: () => {
+        burst({ dur: 0.05, peak: 0.25, type: "highpass", f: 2200 });
+        tone({ type: "square", at: 0.03, f: [[0, 210], [0.16, 340]], dur: 0.2, peak: 0.1, filt: [{ type: "bandpass", q: 2, f: [[0, 800]] }] });
+        tone({ type: "sine", at: 0.35, f: [[0, 600], [0.2, 1300]], dur: 0.22, peak: 0.12 });
+        burst({ at: 1.55, dur: 0.05, peak: 0.22, type: "highpass", f: 2000 });
+      },
+      chitter: () => { for (let i = 0; i < 7; i++) tone({ type: "square", at: i * 0.045, f: [[0, 2700], [0.02, 2100]], dur: 0.028, peak: 0.07, a: 0.003, filt: [{ type: "highpass", f: [[0, 1500]] }] }); },
+      ghast: () => [1, 1.012].forEach((m, i) => tone({ type: "triangle", at: i * 0.02, f: [[0, 600 * m], [0.25, 960 * m], [0.8, 720 * m], [1.25, 480 * m]], dur: 1.35, peak: 0.2, a: 0.06, vib: [7, 28], filt: [{ type: "bandpass", q: 1.4, f: [[0, 1200]] }] })),
+    };
+    if (VOICES[kind]) return VOICES[kind]();
     if (kind === "groan" || kind === "angry") {            // zombie groan / angry growl: buzzy low voice with a wobble
       const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
       o.type = "sawtooth"; const f0 = kind === "angry" ? 150 : 95;
@@ -494,54 +745,85 @@
           }
         }
         if (w.hop > 0) w.hop = Math.max(0, w.hop - 0.06 * dt);
-        const y = w.hop > 0 ? -Math.sin(w.hop * Math.PI) * 18 : 0;
+        const y = (w.hop > 0 ? -Math.sin(w.hop * Math.PI) * 18 : 0) + levY(w, dt);
         w.el.style.left = w.x + "px";
         w.el.style.transform = `translateY(${y}px) scaleX(${w.dir})`;
       });
       requestAnimationFrame(tick);
     })(last);
-    elytra();
+    flyers();
   }
 
-  /* the Elytra: in The End it glides across the sky every so often — catch it! */
-  function elytra() {
-    const frames = [
-      ["ll............ll", "lee..........eel", ".leee......eeel.", ".leeee....eeeel.", "..leeeE..Eeeel..", "...leeE..Eeel...", "....lEE..EEl....", ".....EE..EE....."],
-      ["................", "lll..........lll", ".leee......eeel.", "..leeeeeeeeeel..", "...leeE..Eeel...", "....lEE..EEl....", ".....EE..EE.....", "................"],
-    ].map((r) => sprite(r, { l: "#c9cbf0", e: "#8e8fbf", E: "#5f6090" }, 3));
+  /* Sky flyers: in The End an Elytra glides past, in the Nether a Ghast drifts by. Click them! */
+  function skyFlyer({ dim, cls, frames, title, speed, every, amp, onCatch }) {
     const el = document.createElement("button");
-    el.className = "elytra"; el.title = "An Elytra! Catch it!"; el.setAttribute("aria-label", "Catch the Elytra");
+    el.className = "flyer " + cls; el.title = title; el.setAttribute("aria-label", title);
     el.style.backgroundImage = `url(${frames[0]})`;
     document.body.appendChild(el);
-    let flying = false, caught = false, x = 0, y0 = 0, t = 0, f = 0, ft = 0, dir = 1;
+    const s = { flying: false, caught: false, x: 0, y: 0, y0: 0, t: 0, f: 0, ft: 0, dir: 1, frames };
     const launch = () => {
-      if (dimension !== "end" || flying || document.hidden) return;
-      flying = true; dir = Math.random() < 0.5 ? 1 : -1;
-      x = dir > 0 ? -60 : innerWidth + 60; y0 = 90 + Math.random() * innerHeight * 0.35; t = 0;
+      if (dimension !== dim || s.flying || document.hidden) return;
+      s.flying = true; s.dir = Math.random() < 0.5 ? 1 : -1; s.frames = frames;
+      s.x = s.dir > 0 ? -100 : innerWidth + 100; s.y0 = 80 + Math.random() * innerHeight * 0.3; s.t = 0;
       el.style.display = "block";
     };
-    setInterval(launch, 16000);
+    setInterval(launch, every);
     document.addEventListener("click", (e) => { if (e.target.closest("#dims")) setTimeout(launch, 1600); });
+    const flyAway = () => {
+      el.style.transition = "transform .8s ease-in, opacity .8s";
+      el.style.transform = `translate(${s.x + s.dir * 400}px, ${s.y - 300}px) scale(.3)`; el.style.opacity = "0";
+      setTimeout(() => { s.flying = false; s.caught = false; el.style.display = "none"; el.style.transition = ""; el.style.opacity = "1"; }, 900);
+    };
     el.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (caught) return;
-      caught = true;
-      mobSound("whoosh");
-      particles(e.clientX, e.clientY, ["#c9cbf0", "#8e8fbf", "#e079fa", "#ffffff"], 26);
-      advancement("🪽", "Sky's the Limit", "Caught an Elytra in The End", "challenge");
-      el.style.transition = "transform .8s ease-in, opacity .8s"; el.style.transform = `translate(${dir * 400}px, -300px) scale(.3)`; el.style.opacity = "0";
-      setTimeout(() => { flying = false; caught = false; el.style.display = "none"; el.style.transition = ""; el.style.opacity = "1"; }, 900);
+      if (s.caught) return;
+      s.caught = true;
+      onCatch(e, s, flyAway);
     });
     (function loop() {
-      if (flying && !caught) {
-        t += 1; x += dir * 2.6;
-        const y = y0 + Math.sin(t / 22) * 28;
-        if (++ft > 12) { ft = 0; f ^= 1; el.style.backgroundImage = `url(${frames[f]})`; }
-        el.style.transform = `translate(${x}px, ${y}px) scaleX(${dir})`;
-        if (x < -100 || x > innerWidth + 100 || dimension !== "end") { flying = false; el.style.display = "none"; }
+      if (s.flying) {
+        if (++s.ft > 12) { s.ft = 0; s.f ^= 1; el.style.backgroundImage = `url(${s.frames[s.f]})`; }
+        if (!s.caught) {
+          s.t += 1; s.x += s.dir * speed;
+          s.y = s.y0 + Math.sin(s.t / 22) * amp;
+          el.style.transform = `translate(${s.x}px, ${s.y}px) scaleX(${s.dir})`;
+          if (s.x < -140 || s.x > innerWidth + 140 || dimension !== dim) { s.flying = false; el.style.display = "none"; }
+        }
       }
       requestAnimationFrame(loop);
     })();
+  }
+
+  function flyers() {
+    const ely = [
+      ["ll............ll", "lee..........eel", ".leee......eeel.", ".leeee....eeeel.", "..leeeE..Eeeel..", "...leeE..Eeel...", "....lEE..EEl....", ".....EE..EE....."],
+      ["................", "lll..........lll", ".leee......eeel.", "..leeeeeeeeeel..", "...leeE..Eeel...", "....lEE..EEl....", ".....EE..EE.....", "................"],
+    ].map((r) => sprite(r, { l: "#c9cbf0", e: "#8e8fbf", E: "#5f6090" }));
+    skyFlyer({ dim: "end", cls: "elytra", frames: ely, title: "An Elytra! Catch it!", speed: 2.6, every: 16000, amp: 28,
+      onCatch: (e, s, flyAway) => {
+        mobSound("whoosh");
+        particles(e.clientX, e.clientY, ["#c9cbf0", "#8e8fbf", "#e079fa", "#ffffff"], 26);
+        advancement("🪽", "Sky's the Limit", "Caught an Elytra in The End", "challenge");
+        flyAway();
+      } });
+
+    const gpal = { w: "#f2f2f2", g: "#cfcfcf", k: "#4a4a4a", r: "#b83a3a" };
+    const calm = ["wwwwwwwwwwwwwwww", "wgwwwwwwwwwwwwgw", "wwwwwwwwwwwwwwww", "wwwkkkwwwwkkkwww", "wwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwww", "wwwwwwkkkkwwwwww", "wwwwwwwwwwwwwwww", "wgwwwwwwwwwwwwgw", "wwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwww", "gggggggggggggggg"];
+    const cry = ["wwwwwwwwwwwwwwww", "wgwwwwwwwwwwwwgw", "wwwkkkwwwwkkkwww", "wwwkrkwwwwkrkwww", "wwwwrwwwwwwrwwww", "wwwwrwwwwwwrwwww", "wwwwwwkkkkwwwwww", "wwwwwwkrrkwwwwww", "wgwwwwkkkkwwwwgw", "wwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwww", "gggggggggggggggg"];
+    const legs = [[".w..w..w..w..w..", ".w..w..w..w..w..", "..w..w..w..w..w.", ".w..w..w..w..w.."], ["..w..w..w..w..w.", "..w..w..w..w..w.", ".w..w..w..w..w..", "..w..w..w..w..w."]];
+    const ghastCalm = legs.map((l) => sprite([...calm, ...l], gpal)), ghastCry = legs.map((l) => sprite([...cry, ...l], gpal));
+    skyFlyer({ dim: "nether", cls: "ghast", frames: ghastCalm, title: "A Ghast! Click it…", speed: 1.1, every: 19000, amp: 18,
+      onCatch: (e, s, flyAway) => {
+        s.frames = ghastCry;
+        mobSound("ghast");
+        setTimeout(() => {                          // it shoots a fireball… which you bat right back
+          const au = A(); au && au.boom();
+          particles(e.clientX, e.clientY + 40, ["#ff7a1a", "#ffb02e", "#ffe066", "#d33a1a", "#555"], 30);
+          document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
+          advancement("🔥", "Return to Sender", "Made a ghast cry, then dodged its fireball");
+        }, 700);
+        setTimeout(flyAway, 1700);
+      } });
   }
 
   /* cursor-following cat */
@@ -588,11 +870,12 @@
     ];
     const pal = { h: "#24160e", s: "#c08562", S: "#a26a4b", w: "#ffffff", e: "#2e1d14", m: "#7a3e2e", t: "#3c7dd9", T: "#2c5fa8" };
     const img = new Image();
-    img.onload = () => { const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 16, 16); };
+    c.width = c.height = 128;                       // 16x16 art, smoothed to 128x128
+    img.onload = () => { const g = c.getContext("2d"); g.clearRect(0, 0, 128, 128); g.drawImage(img, 0, 0, 128, 128); };
     img.src = sprite(rows, pal, 1);
     let blink = () => {
       const g = c.getContext("2d");
-      g.fillStyle = pal.s; g.fillRect(4, 6, 2, 1); g.fillRect(10, 6, 2, 1);
+      g.fillStyle = pal.s; g.fillRect(32, 48, 16, 8); g.fillRect(80, 48, 16, 8);
       setTimeout(() => img.onload(), 140);
       setTimeout(blink, 2500 + Math.random() * 3000);
     };
@@ -781,7 +1064,8 @@
     const dn = $("#dimName"); if (dn) dn.textContent = dim;
     try { localStorage.setItem("ayush-dimension", dim); } catch (_) {}
     if (announce && DIMS[dim].adv) advancement(...DIMS[dim].adv);
-    if (mobsReady) setMobs(dim);   // every dimension has its own mobs
+    if (petsReady) setPets(dim);   // every dimension has its own animals…
+    if (mobsReady) setMobs(dim);   // …and its own mobs
   }
   /* portal animation: purple flash, then switch */
   function travel(dim) {
@@ -911,7 +1195,7 @@
      Skipped where something already makes its own sound (guitar, pets, dimension travel). */
   function blockClicks() {
     const CLICKABLE = "a, button, .inv-slot, .road-card, .road-final, .trophy, .cert, .hobby, .proj-card, #avatar, .hearts, .logo";
-    const OWN_SOUND = ".guitar, .guitar-controls, #dims, #portal, #soundBtn, .pet, .elytra, #creeperBtn";
+    const OWN_SOUND = ".guitar, .guitar-controls, #dims, #portal, #soundBtn, .pet, .flyer, #creeperBtn";
     document.addEventListener("click", (e) => {
       const el = e.target.closest(CLICKABLE);
       if (!el || el.closest(OWN_SOUND)) return;
@@ -1172,7 +1456,7 @@
     const history = [];
     let hi = 0, used = false;
 
-    const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const print = (html, cls = "") => {
       const d = document.createElement("div");
       if (cls) d.className = cls;
@@ -1253,12 +1537,12 @@ Off-screen: guitar, gaming, graphic design, video editing and encyclopedias 📚
       pets: (a) => {
         if (a[0] === "stay") { petFollow = false; return print("🐱 The cat sits down. (pets follow to call it back)"); }
         if (a[0] === "follow") { petFollow = true; return print("🐱 The cat follows your cursor again."); }
-        print(`🐾 Pets on this site:
-  🐱 cat      follows your cursor   (<span class="cmd">pets stay</span> / <span class="cmd">pets follow</span>)
-  🐶 dog      guards the spawn point
-  🩷 axolotl  vibes in the grass
-  🐔 chicken  lives in the footer
-Click them for a surprise!`);
+        print(`🐾 Animals change with the dimension:
+  Overworld  🐱 cat · 🐶 dog · 🐔 chicken (lays eggs) · 🐮 cow · 🩷 axolotl
+  Nether     🦶 strider (gets cold) · 🐗 hoglin (charges) · 🔥 magma cube (bounces) · 👻 ghast in the sky
+  End        🟪 shulker (levitation!) · 🪲 endermite · 🪽 elytra in the sky
+  The cursor cat follows you everywhere (<span class="cmd">pets stay</span> / <span class="cmd">pets follow</span>)
+Click them — every one has its own voice!`);
       },
       goto: (a) => {
         const id = SECTIONS[(a[0] || "").toLowerCase()];
@@ -1304,7 +1588,8 @@ Click them for a surprise!`);
       if (!line) return;
       history.push(line); hi = history.length;
       const [cmd, ...args] = line.split(/\s+/);
-      const fn = C[cmd.toLowerCase()];
+      const key = cmd.toLowerCase();
+      const fn = Object.hasOwn(C, key) ? C[key] : null;   // only our own commands, never built-in object properties
       if (fn) fn(args, line);
       else print(`command not found: ${esc(cmd)} — type <span class="cmd">help</span>`, "err");
       if (!used) { used = true; advancement("💻", "Hacker Voice: I'm In", "Ran a command in the terminal"); }
