@@ -1,10 +1,11 @@
-/* =========================================================
-   data.js — YOUR EDITABLE CONTENT
+/* © 2025-2026 Ayush Shaw. All rights reserved. */
+/*
+   data.js: YOUR EDITABLE CONTENT
    ---------------------------------------------------------
    Change the text in this file, save it, and refresh the browser.
    Rules: keep the quotes "..." around text, and a comma , after
    every item that has another item after it.
-   ========================================================= */
+*/
 
 window.PORTFOLIO_DATA = {
 
@@ -74,7 +75,7 @@ window.PORTFOLIO_DATA = {
      TROPHY ROOM (medals and prizes)
      ------------------------------------------------------- */
   trophies: {
-    event: "Bits to Bytes 2K26 — College Fest",
+    event: "Bits to Bytes 2K26: College Fest",
     items: [
       { icon: "🥇", label: "Gold", count: 3 },
       { icon: "🥈", label: "Silver", count: 2 },
@@ -82,8 +83,8 @@ window.PORTFOLIO_DATA = {
       { icon: "🏆", label: "Trophy", count: 1 },
     ],
     other: [
-      { icon: "🥇", label: "1st Prize — TechFest (Smart Autonomous Robotic Car)" },
-      { icon: "🥉", label: "3rd Place — SIH 2025 Internal Hackathon (Hardware)" },
+      { icon: "🥇", label: "1st Prize: TechFest (Smart Autonomous Robotic Car)" },
+      { icon: "🥉", label: "3rd Place: SIH 2025 Internal Hackathon (Hardware)" },
     ],
   },
 
@@ -115,10 +116,10 @@ window.PORTFOLIO_DATA = {
     { icon: "🥉", title: "SIH 2025 Internal Hackathon", desc: "Came 3rd in the hardware section of our internal Smart India Hackathon round.", when: "2025", status: "done" },
     { icon: "🚗", title: "TechFest Champion", desc: "Built a smart autonomous robotic car with my team and won 1st prize in college.", when: "TechFest", status: "done" },
     { icon: "🏦", title: "Veridian Bank", desc: "Built a secure, paperless banking system with my friends.", when: "Project", status: "done", link: { label: "Open live site", url: "https://veridian-bank.base44.app/" } },
-    { icon: "🎨", title: "Impulse 2026 — Core Committee", desc: "Core committee member and graphic designer for Impulse 2026, my college's cultural fest.", when: "2026", status: "done" },
+    { icon: "🎨", title: "Impulse 2026: Core Committee", desc: "Core committee member and graphic designer for Impulse 2026, my college's cultural fest.", when: "2026", status: "done" },
     { icon: "🏅", title: "Bits to Bytes 2K26", desc: "Won 3 gold, 2 silver and 1 bronze medal, plus a trophy, at the college fest.", when: "2026", status: "done" },
-    { icon: "☀️", title: "SIH 2026 — Suryantra & PackSmart AI", desc: "Took part in Smart India Hackathon 2026: built the Suryantra machine and PackSmart AI.", when: "2026", status: "done", link: { label: "See projects", url: "#projects" } },
-    { icon: "🟢", title: "GDG on Campus — Rookie Team", desc: "Joined the rookie team of Google Developer Group on Campus at my college.", when: "2026", status: "done" },
+    { icon: "☀️", title: "SIH 2026: Suryantra & PackSmart AI", desc: "Took part in Smart India Hackathon 2026: built the Suryantra machine and PackSmart AI.", when: "2026", status: "done", link: { label: "See projects", url: "#projects" } },
+    { icon: "🟢", title: "GDG on Campus: Rookie Team", desc: "Joined the rookie team of Google Developer Group on Campus at my college.", when: "2026", status: "done" },
     { icon: "📜", title: "Certificate Collector", desc: "10+ certificates: prompt engineering, Python, GenAI, Firebase & AI, PWA and more.", when: "Ongoing", status: "done", link: { label: "View certificates", url: "#loot" } },
     { icon: "🔧", title: "Electronics Repair Management System", desc: "Built a repair service management system as my college project.", when: "2026", status: "done" },
     { icon: "📘", title: "Semester 3", desc: "2nd year, 3rd semester. Currently grinding through it.", when: "Now", status: "progress" },

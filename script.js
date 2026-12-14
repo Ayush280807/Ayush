@@ -1,6 +1,5 @@
-/* =========================================================
-   Ayush Shaw — portfolio interactions
-   ========================================================= */
+/* © 2025-2026 Ayush Shaw. All rights reserved. */
+// Ayush Shaw: portfolio interactions
 (function () {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
@@ -25,9 +24,7 @@
     };
   }
 
-  /* =========================================================
-     PIXEL TEXTURES (generated, no image files needed)
-     ========================================================= */
+  // Pixel textures (generated, no image files needed)
   function texture(w, h, seed, fn) {
     const c = document.createElement("canvas");
     c.width = w; c.height = h;
@@ -101,9 +98,7 @@
     return "#" + ((c(n >> 16) << 16) | (c((n >> 8) & 255) << 8) | c(n & 255)).toString(16).padStart(6, "0");
   }
 
-  /* =========================================================
-     PIXEL SPRITES
-     ========================================================= */
+  // Pixel sprites
   /* Smoother pixels: Scale2x (also called EPX), a classic pixel-art upscaler.
      Every art pixel becomes 2x2; a corner borrows its neighbour's colour when two neighbours
      agree, so stair-step diagonals turn into smooth slopes while colours stay crisp.
@@ -391,7 +386,7 @@
         el.className = `pet pet-${kind}`;
         el.style.width = pw + "px"; el.style.height = ph + "px";
         el.style.backgroundImage = `url(${petFrames[kind][0]})`;
-        el.title = `${p.name} — click me!`;
+        el.title = `${p.name}: click me!`;
         ground.appendChild(el);
         const w = { el, kind, ground, w: pw, h: ph, x: 20 + Math.random() * Math.max(60, ground.clientWidth - pw - 40), dir: Math.random() < 0.5 ? -1 : 1,
           speed: p.speed ?? 0.5 + Math.random() * 0.5, idle: 0, frame: 0, ft: 0, hop: 0, hopH: 26, lev: 0, fast: 0, cold: 0 };
@@ -437,12 +432,10 @@
     requestAnimationFrame(tick);
   }
 
-  /* =========================================================
-     MOBS — different ones in every dimension
+  /* Mobs: different ones in every dimension
        Overworld: zombie (hit it 3x) · creeper (it explodes!)
        Nether:    piglin (barters) · zombified piglin (gets angry)
-       End:       enderman (teleports, hates being looked at) + a flying Elytra to catch
-     ========================================================= */
+       End:       enderman (teleports, hates being looked at) + a flying Elytra to catch */
   const HUMAN_LEGS = [
     ["....bbbb........", "....bbbb........", "....bbbb........", "....bbbb........", "...bb..bb.......", "...bb..bb.......", "...bb..bb.......", "..bb....bb......", "..bb....bb......", "..bb....bb......", "..bb....bb......", "..ff....ff......"],
     ["....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....bBbb........", "....ffff........"],
@@ -703,7 +696,7 @@
         el.className = `pet mob mob-${kind}`;
         el.style.width = w0 + "px"; el.style.height = h0 + "px";
         el.style.backgroundImage = `url(${mobFrames[kind][0]})`;
-        el.title = { zombie: "Zombie — hit it 3 times!", creeper: "Creeper — click if you dare", piglin: "Piglin — loves gold, barters", zpiglin: "Zombified piglin — don't make it angry", enderman: "Enderman — don't stare!" }[kind];
+        el.title = { zombie: "Zombie: hit it 3 times!", creeper: "Creeper: click if you dare", piglin: "Piglin: loves gold, barters", zpiglin: "Zombified piglin: don't make it angry", enderman: "Enderman: don't stare!" }[kind];
         ground.appendChild(el);
         const w = { el, kind, ground, w: w0, h: h0, x: 40 + Math.random() * Math.max(80, ground.clientWidth - w0 - 80), dir: Math.random() < 0.5 ? -1 : 1, speed: kind === "enderman" ? 0.7 : 0.45, idle: 0, frame: 0, ft: 0, hop: 0, angry: 0 };
         el.addEventListener("click", (e) => { e.stopPropagation(); if (w.dead) return; metMob(kind); MOB_REACT[kind](w); });
@@ -887,13 +880,11 @@
   function bars() {
     const h = $("#hearts"), f = $("#food");
     if (h) { h.innerHTML = "<span>❤️</span>".repeat(10); h.title = "Health 10/10 (sleep: debatable)"; }
-    if (f) { f.innerHTML = "<span>🍗</span>".repeat(10); f.title = "Hunger 10/10 — always hungry to learn"; }
+    if (f) { f.innerHTML = "<span>🍗</span>".repeat(10); f.title = "Hunger 10/10: always hungry to learn"; }
     h?.addEventListener("click", () => { h.classList.remove("beat"); void h.offsetWidth; h.classList.add("beat"); });
   }
 
-  /* =========================================================
-     ADVANCEMENT TOASTS
-     ========================================================= */
+  // Advancement toasts
   const granted = new Set();
   function advancement(icon, title, desc, type = "adv") {
     if (granted.has(title)) return;
@@ -944,14 +935,12 @@
     });
   }
 
-  /* =========================================================
-     HOTBAR + XP BAR
-     ========================================================= */
+  // Hotbar + XP bar
   function hotbar() {
     const links = $$("#hotbar a");
     const tip = $("#hotbarTip");
     links.forEach((a, i) => {
-      a.dataset.key = i + 1;
+      a.dataset.key = (i + 1) % 10;
       // click sound comes from blockClicks()
     });
     let tipT;
@@ -990,19 +979,18 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const n = parseInt(e.key, 10);
       if (n >= 1 && n <= 9 && links[n - 1]) { links[n - 1].click(); }
+      if (e.key === "0" && links[9]) links[9].click();
     });
   }
   let mouseX = 0;
   addEventListener("mousemove", (e) => { mouseX = e.clientX; }, { passive: true });
 
-  /* =========================================================
-     HERO: typing, splash, floating code, stars
-     ========================================================= */
+  // Hero: typing, splash, floating code, stars
   const SPLASHES = [
     "Now with guitar!", "3 Gold medals!", "Bits to Bytes 2K26!", "SIH 2026!", "Veridian Bank is live!",
     "Suryantra online!", "PackSmart AI!", "GDG Rookie!", "Impulse 2026 designer!", "Python · C++ · Java!",
     "Robotic car champion!", "Also try the terminal!", "Enter the Nether!", "Fast learner!",
-    "Semester 3 loading...", "Pets included!", "Press 1-9!", "Ctrl+C, Ctrl+Craft!", "Plays Perfect!",
+    "Semester 3 loading...", "Pets included!", "Press 1 to 0!", "4 mini games inside!", "Ctrl+C, Ctrl+Craft!", "Plays Perfect!",
   ];
   function hero() {
     const sp = $("#splash");
@@ -1015,7 +1003,7 @@
     const log = $("#chatLog"), typed = $("#typed");
     const CHAT = [
       { sys: [["Ayush joined the game", "c-yellow"]] },
-      { sys: [["Tip: hotbar keys 1–9 · click the animals · try the portal!", "c-gray"]] },
+      { sys: [["New here? Press ? at the top for a quick tour", "c-gray"]] },
       { say: "hey! I build hardware + software 👋" },
       { say: "/cd projects/suryantra" },
       { sys: [["Ayush has made the advancement ", ""], ["[1st Prize – TechFest]", "c-green"]] },
@@ -1023,7 +1011,7 @@
       { say: "git push veridian-bank" },
       { sys: [["Ayush has completed the challenge ", ""], ["[3rd Place – SIH Hackathon]", "c-purple"]] },
       { say: "./guitar --song perfect 🎸" },
-      { sys: [["Tip: hotbar keys 1–9 · click the animals · try the portal!", "c-gray"]] },
+      { sys: [["Tip: 4 mini games are waiting in the Arcade", "c-gray"]] },
       { say: "unlock --skill next ⛏️" },
     ];
     const post = (parts) => {
@@ -1080,10 +1068,7 @@
     $("#year").textContent = new Date().getFullYear();
   }
 
-  /* =========================================================
-     DIMENSIONS (themes) + SOUND
-     overworld = light, nether = dark red, end = dark purple
-     ========================================================= */
+  // Dimensions (themes) + sound. overworld = light, nether = dark red, end = dark purple
   const DIMS = {
     overworld: { name: "Overworld", adv: null },
     nether: { name: "The Nether", adv: ["🔥", "We Need to Go Deeper", "Travelled to the Nether"] },
@@ -1130,10 +1115,8 @@
     });
   }
 
-  /* =========================================================
-     INVENTORY
-     ========================================================= */
-  /* [emoji, name, description, count] — edit freely */
+  // Inventory
+  /* [emoji, name, description, count]: edit freely */
   const ITEMS = [
     ["🐍", "Python", "My go-to language for scripts, AI tools and projects.", 1],
     ["➕", "C++", "Problem solving and core programming concepts.", 1],
@@ -1178,9 +1161,7 @@
     }
   }
 
-  /* =========================================================
-     F3 + CREEPER
-     ========================================================= */
+  // F3 + creeper
   function f3() {
     const el = $("#fps"); if (!el) return;
     let frames = 0, t0 = performance.now();
@@ -1257,9 +1238,7 @@
     });
   }
 
-  /* =========================================================
-     ACHIEVEMENTS ROADMAP  (data comes from data.js)
-     ========================================================= */
+  // Achievements roadmap  (data comes from data.js)
   const DATA = Object.assign({ achievements: [], contact: {}, socials: [], projects: [], certificates: [], trophies: { items: [], other: [] } }, window.PORTFOLIO_DATA || {});
   const STATUS = {
     done: { label: "Unlocked", group: "✔ Unlocked", cls: "done" },
@@ -1361,9 +1340,7 @@
     }));
   }
 
-  /* =========================================================
-     PROJECTS  (data comes from data.js)
-     ========================================================= */
+  // Projects  (data comes from data.js)
   const PROJECT_STATUS = { live: "Live", hardware: "Hardware", dev: "In development", award: "Award winner" };
   function projectsSection() {
     const grid = $("#projGrid"); if (!grid) return;
@@ -1391,9 +1368,7 @@
     reveal($$(".proj-card", grid));
   }
 
-  /* =========================================================
-     TROPHY ROOM + CERTIFICATES  (data comes from data.js)
-     ========================================================= */
+  // Trophy room + certificates  (data comes from data.js)
   function lootSection() {
     const t = DATA.trophies;
     const ev = $("#trophyEvent"); if (ev) ev.textContent = t.event || "";
@@ -1431,9 +1406,7 @@
     advancement(icon, title, desc);
   }
 
-  /* =========================================================
-     CONTACT  (data comes from data.js)
-     ========================================================= */
+  // Contact  (data comes from data.js)
   function contactSection() {
     const c = DATA.contact || {};
     const ul = $("#contactList");
@@ -1474,7 +1447,7 @@
       e.preventDefault();
       const fd = new FormData(form);
       const subject = `Portfolio message from ${fd.get("name")}`;
-      const body = `${fd.get("message")}\n\n— ${fd.get("name")}${fd.get("email") ? " (" + fd.get("email") + ")" : ""}`;
+      const body = `${fd.get("message")}\n\nFrom: ${fd.get("name")}${fd.get("email") ? " (" + fd.get("email") + ")" : ""}`;
       if (!c.email || c.email.includes("example.com")) {
         $("#formNote").textContent = "⚠️ Owner: add your real email in data.js to receive messages.";
         return;
@@ -1485,9 +1458,7 @@
     });
   }
 
-  /* =========================================================
-     TERMINAL
-     ========================================================= */
+  // Terminal
   function terminal() {
     const out = $("#termOut"), input = $("#termInput"), term = $("#term");
     if (!out || !input) return;
@@ -1580,7 +1551,7 @@ Off-screen: guitar, gaming, graphic design, video editing and encyclopedias 📚
   Nether     🦶 strider (gets cold) · 🐗 hoglin (charges) · 🔥 magma cube (bounces) · 👻 ghast in the sky
   End        🟪 shulker (levitation!) · 🪲 endermite · 🪽 elytra in the sky
   The cursor cat follows you everywhere (<span class="cmd">pets stay</span> / <span class="cmd">pets follow</span>)
-Click them — every one has its own voice!`);
+Click them: every one has its own voice!`);
       },
       goto: (a) => {
         const id = SECTIONS[(a[0] || "").toLowerCase()];
@@ -1629,7 +1600,7 @@ Click them — every one has its own voice!`);
       const key = cmd.toLowerCase();
       const fn = Object.hasOwn(C, key) ? C[key] : null;   // only our own commands, never built-in object properties
       if (fn) fn(args, line);
-      else print(`command not found: ${esc(cmd)} — type <span class="cmd">help</span>`, "err");
+      else print(`command not found: ${esc(cmd)}. Type <span class="cmd">help</span>`, "err");
       if (!used) { used = true; advancement("💻", "Hacker Voice: I'm In", "Ran a command in the terminal"); }
       sfx(1200, 0.02, "square", 0.03);
     };
@@ -1661,10 +1632,152 @@ Type <span class="cmd">help</span> to see what you can do. Use ↑/↓ for histo
     });
   }
 
-  /* =========================================================
-     BOOT
-     ========================================================= */
+  /* Visit counter
+     Anonymous: a random id in localStorage, no cookies, no IP stored.
+     Sends "a visit started", then every 20 s how long the page was
+     actually on screen and which sections were being read.
+     Open the site once with ?me in the address to stop counting your own visits. */
+  const TRACK_SECTIONS = ["home", "about", "projects", "achievements", "loot", "hobbies", "arcade", "guitar", "terminal", "contact"];
+  let trackEvent = () => {};
+  function visitCounter() {
+    let owner = false;
+    try {
+      if (new URLSearchParams(location.search).has("me")) localStorage.setItem("ayush-owner", "1");
+      owner = localStorage.getItem("ayush-owner") === "1";
+    } catch (_) {}
+    if (owner) return;
+    const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+    let vid;
+    try { vid = localStorage.getItem("ayush-vid") || rid(); localStorage.setItem("ayush-vid", vid); } catch (_) { vid = rid(); }
+    const sid = rid();
+    const send = (data) => {
+      const body = JSON.stringify({ ...data, s: sid });
+      if (navigator.sendBeacon && navigator.sendBeacon("/api/track", new Blob([body], { type: "text/plain" }))) return;
+      fetch("/api/track", { method: "POST", body, keepalive: true }).catch(() => {});
+    };
+    let ref = "";
+    try { const u = new URL(document.referrer); if (u.host !== location.host) ref = u.host; } catch (_) {}
+    send({ t: "start", v: vid, d: matchMedia("(pointer: coarse)").matches ? "mobile" : "desktop", r: ref });
+
+    const parts = {};
+    let pending = 0, lastT = performance.now();
+    const section = () => {
+      let id = "home";
+      const mid = innerHeight * 0.4;
+      TRACK_SECTIONS.forEach((s) => { const el = document.getElementById(s); if (el && el.getBoundingClientRect().top < mid) id = s; });
+      return id;
+    };
+    const tick = () => {
+      const now = performance.now();
+      if (document.visibilityState === "visible") {
+        const secs = Math.min(10, (now - lastT) / 1000), s = section();
+        parts[s] = (parts[s] || 0) + secs; pending += secs;
+      }
+      lastT = now;
+    };
+    const flush = () => {
+      tick();
+      const secs = Math.round(pending);
+      if (secs < 1) return;
+      const p = {};
+      for (const k of Object.keys(parts)) { const v = Math.round(parts[k]); if (v) p[k] = v; delete parts[k]; }
+      pending = 0;
+      send({ t: "time", secs, p });
+    };
+    setInterval(tick, 2000);
+    setInterval(flush, 20000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); else lastT = performance.now(); });
+    addEventListener("pagehide", flush);
+    trackEvent = (type, data) => { if (type === "game") send({ t: "game", g: data.g }); };
+  }
+
+  // Guided tour: for visitors who have never played Minecraft
+  const TOUR = [
+    { sel: ".menu", title: "Welcome! 👋", text: "This is my portfolio, styled like the game Minecraft. You don't need to know the game: it works like any website. These buttons open each part." },
+    { sel: "#hotbar", title: "Quick menu", text: "This bar is a shortcut menu. Click an icon, or press the number keys 1 to 9 and 0, to jump straight to a section." },
+    { sel: "#dims", title: "Change the theme", text: "Switch between a sunny day 🌳, a lava world 🔥 and outer space 🌌. Each theme brings its own animals." },
+    { sel: ".title-screen .ground", title: "Click the animals", text: "The little animals walking around are clickable. Each one has its own sound and does something funny." },
+    { sel: "#projGrid", title: "My projects", text: "The things I've built, with links to the code and the live apps." },
+    { sel: "#arcade .arcade", title: "Arcade", text: "Four mini games I made: Bubble Shooter, Snake, Creeper Sweeper and Block 2048. Your best scores are saved." },
+    { sel: "#guitar .guitar-wrap", title: "A real guitar", text: "Click a string to play it, pick a chord, or press ▶ Perfect to hear a full song." },
+    { sel: "#contact .grid-2", title: "Say hi", text: "Internship, project or just a chat? All my contact details are here." },
+  ];
+  function tour() {
+    const spot = document.createElement("div"), card = document.createElement("div");
+    spot.className = "tour-spot"; card.className = "tour-card"; card.setAttribute("role", "dialog");
+    card.innerHTML = `<p class="tour-step"></p><h4></h4><p class="tour-text"></p>
+      <div class="tour-btns"><button class="tour-skip">Skip</button><span></span><button class="tour-back">Back</button><button class="tour-next">Next</button></div>`;
+    let i = -1, target = null, raf = 0;
+    const place = () => {
+      if (!target) return;
+      const r = target.getBoundingClientRect(), pad = 8;
+      const top = Math.max(6, r.top - pad), bottom = Math.min(innerHeight - 6, r.bottom + pad);
+      Object.assign(spot.style, { left: r.left - pad + "px", top: top + "px", width: r.width + pad * 2 + "px", height: Math.max(0, bottom - top) + "px" });
+      const cw = card.offsetWidth, ch = card.offsetHeight;
+      let y = bottom + 12;
+      if (y + ch > innerHeight - 8) y = top - ch - 12;
+      if (y < 8) y = Math.max(8, innerHeight - ch - 90);
+      card.style.left = Math.max(8, Math.min(innerWidth - cw - 8, r.left + r.width / 2 - cw / 2)) + "px";
+      card.style.top = y + "px";
+    };
+    const onMove = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
+    const close = (finished) => {
+      spot.remove(); card.remove();
+      removeEventListener("scroll", onMove); removeEventListener("resize", onMove); removeEventListener("keydown", onKey, true);
+      try { localStorage.setItem("ayush-tour", "done"); } catch (_) {}
+      if (finished) advancement("🧭", "Tour Complete", "Took the quick tour of the site");
+    };
+    const go = (n) => {
+      if (n >= TOUR.length) return close(true);
+      i = Math.max(0, n);
+      const step = TOUR[i];
+      target = $(step.sel) || $("#home");
+      card.querySelector(".tour-step").textContent = `${i + 1} of ${TOUR.length}`;
+      card.querySelector("h4").textContent = step.title;
+      card.querySelector(".tour-text").textContent = step.text;
+      card.querySelector(".tour-back").disabled = i === 0;
+      card.querySelector(".tour-next").textContent = i === TOUR.length - 1 ? "Finish" : "Next";
+      const r = target.getBoundingClientRect();
+      if (r.top < 70 || r.bottom > innerHeight - 90) target.scrollIntoView({ behavior: "smooth", block: r.height > innerHeight * 0.7 ? "start" : "center" });
+      place(); setTimeout(place, 350); setTimeout(place, 800);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); close(false); }
+      else if (e.key === "ArrowRight" || e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); go(i + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); e.stopImmediatePropagation(); go(i - 1); }
+    };
+    card.querySelector(".tour-next").addEventListener("click", () => go(i + 1));
+    card.querySelector(".tour-back").addEventListener("click", () => go(i - 1));
+    card.querySelector(".tour-skip").addEventListener("click", () => close(false));
+    document.body.append(spot, card);
+    addEventListener("scroll", onMove, { passive: true }); addEventListener("resize", onMove); addEventListener("keydown", onKey, true);
+    go(0);
+  }
+  function tourInvite() {
+    $("#helpBtn")?.addEventListener("click", () => { $(".tour-invite")?.remove(); if (!$(".tour-card")) tour(); });
+    let seen = false;
+    try { seen = !!localStorage.getItem("ayush-tour"); } catch (_) {}
+    if (seen) return;
+    setTimeout(() => {
+      if ($(".tour-card")) return;
+      const box = document.createElement("div");
+      box.className = "tour-invite";
+      box.innerHTML = `<p><b>New here?</b> Take a 30-second tour of the site.</p>
+        <div class="tour-btns"><button class="tour-skip">No thanks</button><button class="tour-next">Show me around</button></div>`;
+      document.body.appendChild(box);
+      const done = () => { box.remove(); try { localStorage.setItem("ayush-tour", "seen"); } catch (_) {} };
+      box.querySelector(".tour-skip").addEventListener("click", done);
+      box.querySelector(".tour-next").addEventListener("click", () => { done(); scrollTo({ top: 0, behavior: "smooth" }); setTimeout(tour, 400); });
+    }, 3500);
+  }
+
+  // Boot
   function boot() {
+    window.Portfolio = {
+      advancement, sfx,
+      boom: () => { const au = A(); au && au.boom(); document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake"); },
+      track: (type, data) => trackEvent(type, data),
+    };
     makeTextures();
     hero();
     toggles();
@@ -1684,6 +1797,8 @@ Type <span class="cmd">help</span> to see what you can do. Use ↑/↓ for histo
     clickParticles();
     blockClicks();
     terminal();
+    visitCounter();
+    tourInvite();
     // safety net: anything already on screen fades in even if the browser was slow to report it
     const showVisible = () => $$(".proj-card:not(.in), .road-step:not(.in)").forEach((e) => {
       const r = e.getBoundingClientRect();

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="author" content="Ayush Shaw" />
+  <title>Site stats · Ayush Shaw</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg: #0b1120; --card: #111a2e; --line: rgba(255,255,255,.08); --ink: #e2e8f0; --dim: #94a3b8; --accent: #facc15; --green: #4ade80; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(1200px 600px at 10% -10%, #1e293b, var(--bg)); color: var(--ink); font-family: Outfit, "Segoe UI", sans-serif; min-height: 100vh; }
+    main { max-width: 1000px; margin: 0 auto; padding: 32px 18px 60px; }
+    h1 { font-size: 28px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 0 0 14px; }
+    .sub { color: var(--dim); margin: 0 0 26px; }
+    .login { max-width: 380px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+    .login input { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--line); background: #0b1324; color: var(--ink); font: inherit; margin: 8px 0 12px; }
+    button { font: inherit; font-weight: 600; border: none; border-radius: 10px; padding: 10px 18px; background: var(--accent); color: #0f172a; cursor: pointer; }
+    button.ghost { background: rgba(255,255,255,.08); color: var(--ink); }
+    .err { color: #f87171; min-height: 1.3em; margin: 0; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card, .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+    .card small { color: var(--dim); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+    .card b { display: block; font-size: 30px; margin-top: 4px; }
+    .card span { color: var(--dim); font-size: 13px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .wide { grid-column: 1 / -1; }
+    .chart { display: flex; align-items: flex-end; gap: 6px; height: 170px; padding-top: 10px; }
+    .chart div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+    .chart i { width: 100%; border-radius: 6px 6px 2px 2px; background: linear-gradient(#facc15, #f59e0b); min-height: 2px; }
+    .chart em { font-style: normal; font-size: 11px; color: var(--dim); }
+    .chart b { font-size: 12px; }
+    .row { display: grid; grid-template-columns: 110px 1fr 70px; gap: 10px; align-items: center; margin: 8px 0; font-size: 15px; }
+    .bar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--green); border-radius: 6px; }
+    .row span:last-child { text-align: right; color: var(--dim); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td, th { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); } th { color: var(--dim); font-weight: 500; }
+    .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .muted { color: var(--dim); font-size: 14px; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } .row { grid-template-columns: 90px 1fr 60px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <div>
+        <h1>Site stats</h1>
+        <p class="sub">Who visited ayush-shaw-portfolio and how long they stayed. Only you can see this page.</p>
+      </div>
+      <div id="actions" hidden><button class="ghost" id="refresh">Refresh</button> <button class="ghost" id="logout">Lock</button></div>
+    </div>
+
+    <form class="login" id="login">
+      <h2>Enter your stats key</h2>
+      <p class="muted">It's in the file <b>stats-key.txt</b> in your Portfolio folder.</p>
+      <input type="password" id="key" autocomplete="current-password" placeholder="Stats key" required />
+      <p class="err" id="err"></p>
+      <button type="submit">Open stats</button>
+    </form>
+
+    <div id="dash" hidden>
+      <div class="cards">
+        <div class="card"><small>Visits</small><b id="visits">0</b><span>every time the site was opened</span></div>
+        <div class="card"><small>People</small><b id="people">0</b><span>different visitors (estimated)</span></div>
+        <div class="card"><small>Total time</small><b id="time">0</b><span>time the site was on screen</span></div>
+        <div class="card"><small>Average visit</small><b id="avg">0</b><span>time per visit</span></div>
+        <div class="card"><small>Today</small><b id="today">0</b><span id="todayTime">visits</span></div>
+      </div>
+      <div class="grid">
+        <div class="panel wide"><h2>Visits, last 14 days</h2><div class="chart" id="chart"></div></div>
+        <div class="panel"><h2>Where people spend time</h2><div id="sections"></div></div>
+        <div class="panel"><h2>Games played</h2><div id="games"></div><h2 style="margin-top:18px">Devices</h2><div id="devices"></div></div>
+        <div class="panel"><h2>Came from</h2><div id="refs"></div></div>
+        <div class="panel"><h2>Latest visits</h2><table><thead><tr><th>When</th><th>Device</th><th>From</th></tr></thead><tbody id="recent"></tbody></table></div>
+      </div>
+    </div>
+  </main>
+  <script src="stats.js"></script>
+</body>
+</html>

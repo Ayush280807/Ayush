@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ayush Shaw — Portfolio</title>
+  <meta name="author" content="Ayush Shaw" />
+  <title>Ayush Shaw · Portfolio</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="description" content="Ayush Shaw: B.Tech student at Techno Bengal Institute of Technology (MAKAUT). Builder of Suryantra, PackSmart AI and Veridian Bank. Guitarist and gamer." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="overworld">
 
-  <!-- ============ SKY / BACKGROUND (changes with the dimension) ============ -->
+  <!-- Sky / background (changes with the dimension) -->
   <div id="sky" aria-hidden="true">
     <div class="celestial"></div>
     <div class="stars"></div>
@@ -24,21 +25,22 @@
     <div class="code-float" id="codeFloat"></div>
   </div>
 
-  <!-- ============ TOP BAR ============ -->
+  <!-- Top bar -->
   <div class="topbar">
     <div class="xp" title="Scroll progress = XP">
       <span class="xp-level" id="xpLevel">0</span>
       <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
     </div>
     <div class="dims" id="dims" role="group" aria-label="Choose a dimension">
-      <button data-dim="overworld" title="Overworld (light)">🌳</button>
-      <button data-dim="nether" title="Nether (dark)">🔥</button>
-      <button data-dim="end" title="The End (dark)">🌌</button>
+      <button data-dim="overworld" title="Day theme (Overworld)">🌳</button>
+      <button data-dim="nether" title="Lava theme (Nether)">🔥</button>
+      <button data-dim="end" title="Space theme (The End)">🌌</button>
     </div>
     <button class="mc-icon-btn" id="soundBtn" title="Sound on/off">🔊</button>
+    <button class="mc-icon-btn" id="helpBtn" title="Show me around (quick tour)">?</button>
   </div>
 
-  <!-- ============ HOTBAR NAV ============ -->
+  <!-- Hotbar nav -->
   <nav class="hotbar" id="hotbar" aria-label="Sections">
     <a href="#home" data-name="Spawn Point">🏠</a>
     <a href="#about" data-name="Player Profile">👤</a>
@@ -46,6 +48,7 @@
     <a href="#achievements" data-name="Achievements">🏆</a>
     <a href="#loot" data-name="Trophies &amp; Certificates">🏅</a>
     <a href="#hobbies" data-name="Hobbies">🎮</a>
+    <a href="#arcade" data-name="Arcade">🕹️</a>
     <a href="#guitar" data-name="Guitar">🎸</a>
     <a href="#terminal" data-name="Terminal">💻</a>
     <a href="#contact" data-name="Contact Me">📞</a>
@@ -56,7 +59,7 @@
   <div id="cursorPet" title="I follow you around!"></div>
 
   <main>
-    <!-- ============ HERO / TITLE SCREEN ============ -->
+    <!-- Hero / title screen -->
     <header id="home" class="title-screen">
       <!-- the portal: click it to travel to the Nether (and back) -->
       <button class="portal" id="portal" title="Enter the Nether">
@@ -89,7 +92,7 @@
       <div class="ground" data-pets="hero"></div>
     </header>
 
-    <!-- ============ ABOUT ============ -->
+    <!-- About -->
     <section id="about" class="section" data-adv="👤|Hello World|Opened Ayush's player profile">
       <h2 class="sec-title"><span class="tag">&lt;section id="about"&gt;</span> Player Profile</h2>
 
@@ -155,7 +158,7 @@
 
     <div class="block-divider" aria-hidden="true"></div>
 
-    <!-- ============ PROJECTS ============ -->
+    <!-- Projects -->
     <section id="projects" class="section" data-adv="🛠️|Master Builder|Explored Ayush's projects">
       <h2 class="sec-title"><span class="tag">ls ~/projects</span> Projects</h2>
       <p class="sec-sub">Things I've built: hardware, AI and software. Click the buttons to open the code or the live app.</p>
@@ -164,7 +167,7 @@
 
     <div class="block-divider" aria-hidden="true"></div>
 
-    <!-- ============ ACHIEVEMENTS ROADMAP ============ -->
+    <!-- Achievements roadmap -->
     <section id="achievements" class="section" data-adv="🏆|Achievement Hunter|Checked out the achievements">
       <h2 class="sec-title"><span class="tag">/advancement list ayush</span> Achievements</h2>
       <p class="sec-sub">What I've unlocked, what I'm on right now, and the steps left to the final boss.</p>
@@ -185,7 +188,7 @@
 
     <div class="block-divider" aria-hidden="true"></div>
 
-    <!-- ============ TROPHIES & CERTIFICATES ============ -->
+    <!-- Trophies & certificates -->
     <section id="loot" class="section" data-adv="🏅|Diamonds!|Opened the trophy room">
       <h2 class="sec-title"><span class="tag">chest.loot()</span> Trophies &amp; Certificates</h2>
 
@@ -201,7 +204,7 @@
 
     <div class="block-divider" aria-hidden="true"></div>
 
-    <!-- ============ HOBBIES ============ -->
+    <!-- Hobbies -->
     <section id="hobbies" class="section" data-adv="🎮|Gamer Moment|Pressed F3 on Ayush">
       <h2 class="sec-title"><span class="tag">[F3] debug_screen</span> Hobbies &amp; Gamer Mode</h2>
       <div class="grid-2">
@@ -230,7 +233,41 @@
 
     <div class="block-divider" aria-hidden="true"></div>
 
-    <!-- ============ GUITAR ============ -->
+    <!-- Arcade -->
+    <section id="arcade" class="section" data-adv="🕹️|Arcade Mode|Found the arcade">
+      <h2 class="sec-title"><span class="tag">play()</span> Arcade</h2>
+      <p class="sec-sub">Four mini games I built from scratch. Pick one and try to beat your best score (it's saved on your device).</p>
+      <div class="arcade">
+        <div class="arcade-picker">
+          <button class="arc-card" data-game="bubbles"><span class="arc-ico">🫧</span><b>Bubble Shooter</b><small>Aim, match 3, pop</small></button>
+          <button class="arc-card" data-game="snake"><span class="arc-ico">🐍</span><b>Snake</b><small>Eat, grow, survive</small></button>
+          <button class="arc-card" data-game="sweeper"><span class="arc-ico">💣</span><b>Creeper Sweeper</b><small>Find the hidden creepers</small></button>
+          <button class="arc-card" data-game="blocks"><span class="arc-ico">🧱</span><b>Block 2048</b><small>Merge up to Diamond</small></button>
+        </div>
+        <div class="arcade-stage">
+          <div class="arcade-hud">
+            <b class="arc-title" id="arcTitle">Bubble Shooter</b>
+            <span class="arc-stat"><small id="arcS1Label">Score</small><b id="arcS1">0</b></span>
+            <span class="arc-stat"><small id="arcS2Label">Best</small><b id="arcS2">0</b></span>
+            <button class="arc-btn ghost" id="arcAlt" hidden></button>
+            <button class="arc-btn" id="arcRestart">↻ Restart</button>
+          </div>
+          <div class="arcade-screen">
+            <canvas id="arcCanvas" width="400" height="400" aria-label="Game board"></canvas>
+            <div class="arcade-overlay" id="arcOverlay" hidden>
+              <h3 id="arcOvTitle"></h3>
+              <p id="arcOvText"></p>
+              <button class="arc-btn big" id="arcOvBtn">Start</button>
+            </div>
+          </div>
+          <p class="arcade-help" id="arcHelp"></p>
+        </div>
+      </div>
+    </section>
+
+    <div class="block-divider" aria-hidden="true"></div>
+
+    <!-- Guitar -->
     <section id="guitar" class="section" data-adv="🎸|Rock On|Found Ayush's guitar">
       <h2 class="sec-title"><span class="tag">new Guitar({ strings: 6 })</span> Play My Guitar</h2>
       <p class="sec-sub">My acoustic guitar (dreadnought, 15 frets), the way you see it when I face you: body on the left, thick low E string on top. Hold a fret, then strum over the soundhole.</p>
@@ -254,22 +291,35 @@
                 <linearGradient id="tort" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0" stop-color="#5a2a12"/><stop offset=".5" stop-color="#2a1208"/><stop offset="1" stop-color="#6b3517"/>
                 </linearGradient>
+                <radialGradient id="hole" cx=".5" cy=".5" r=".5">
+                  <stop offset="0" stop-color="#050302"/><stop offset=".8" stop-color="#140b04"/><stop offset="1" stop-color="#2a170b"/>
+                </radialGradient>
+                <linearGradient id="bridge" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#2a150a"/><stop offset=".5" stop-color="#4a2814"/><stop offset="1" stop-color="#24120a"/>
+                </linearGradient>
+                <radialGradient id="pin" cx=".35" cy=".3" r=".7">
+                  <stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#ece2c9"/><stop offset="1" stop-color="#b9ad90"/>
+                </radialGradient>
+                <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                </linearGradient>
               </defs>
               <!-- body drawn at 1.265x so it has real dreadnought proportions next to the neck -->
               <g transform="translate(0 -3.7) scale(1.265)">
-                <path d="M335 105 C320 60 290 38 250 40 C215 42 200 62 175 62 C150 62 135 15 85 15 C25 15 4 85 4 165 C4 245 25 315 85 315 C135 315 150 268 175 268 C200 268 215 288 250 290 C290 292 320 270 335 225 Z" fill="url(#grain)" stroke="#000" stroke-width="3.2"/>
+                <path d="M335 105 C320 60 290 38 250 40 C215 42 200 62 175 62 C150 62 135 15 85 15 C25 15 4 85 4 165 C4 245 25 315 85 315 C135 315 150 268 175 268 C200 268 215 288 250 290 C290 292 320 270 335 225 Z" fill="url(#grain)" stroke="#2a170b" stroke-width="2"/>
                 <path d="M335 105 C320 60 290 38 250 40 C215 42 200 62 175 62 C150 62 135 15 85 15 C25 15 4 85 4 165 C4 245 25 315 85 315 C135 315 150 268 175 268 C200 268 215 288 250 290 C290 292 320 270 335 225 Z" fill="url(#burst)"/>
+                <ellipse cx="120" cy="95" rx="80" ry="48" fill="url(#gloss)" opacity=".55" transform="rotate(-18 120 95)"/>
                 <path d="M331 108 C317 66 288 45 250 47 C216 49 201 69 175 69 C148 69 133 22 85 22 C30 22 11 89 11 165 C11 241 30 308 85 308 C133 308 148 261 175 261 C201 261 216 281 250 283 C288 285 317 264 331 222" fill="none" stroke="#3b2412" stroke-width="4"/>
-                <path d="M258 222 C290 221 308 238 303 256 C298 272 276 278 256 272 C240 267 233 252 236 240 C239 229 247 223 258 222 Z" fill="url(#tort)" stroke="#000" stroke-width="1.6"/>
+                <path d="M258 222 C290 221 308 238 303 256 C298 272 276 278 256 272 C240 267 233 252 236 240 C239 229 247 223 258 222 Z" fill="url(#tort)" opacity=".92"/>
                 <circle cx="250" cy="165" r="56" fill="none" stroke="#3b2412" stroke-width="2.5"/>
                 <circle cx="250" cy="165" r="52" fill="none" stroke="#1c4f3a" stroke-width="3.2"/>
                 <circle cx="250" cy="165" r="48" fill="none" stroke="#efe2c4" stroke-width="1.6"/>
-                <circle cx="250" cy="165" r="44" fill="#140b04" stroke="#000" stroke-width="1.6"/>
+                <circle cx="250" cy="165" r="44" fill="url(#hole)"/>
               </g>
               <!-- bridge, saddle and pins: drawn at real size so the pins line up with the strings -->
-              <rect x="100" y="98" width="36" height="214" rx="12" fill="#3a1f0e" stroke="#000" stroke-width="2.5"/>
-              <rect x="128" y="104" width="4" height="202" fill="#f4ecd8" stroke="#000" stroke-width="1"/>
-              <circle cx="116" cy="124" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/><circle cx="116" cy="157" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/><circle cx="116" cy="189" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/><circle cx="116" cy="221" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/><circle cx="116" cy="254" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/><circle cx="116" cy="286" r="5" fill="#f4ecd8" stroke="#000" stroke-width="1.5"/>
+              <rect x="100" y="98" width="36" height="214" rx="12" fill="url(#bridge)"/>
+              <rect x="128" y="104" width="4" height="202" fill="#f4ecd8"/>
+              <circle cx="116" cy="124" r="5" fill="url(#pin)"/><circle cx="116" cy="157" r="5" fill="url(#pin)"/><circle cx="116" cy="189" r="5" fill="url(#pin)"/><circle cx="116" cy="221" r="5" fill="url(#pin)"/><circle cx="116" cy="254" r="5" fill="url(#pin)"/><circle cx="116" cy="286" r="5" fill="url(#pin)"/>
             </svg>
             <div class="strum-zone" id="strumZone" title="Swipe or click across the strings to strum"></div>
           </div>
@@ -311,7 +361,7 @@
 
     <div class="block-divider" aria-hidden="true"></div>
 
-    <!-- ============ TERMINAL ============ -->
+    <!-- Terminal -->
     <section id="terminal" class="section" data-adv="💻|Hacker Mode|Opened the terminal">
       <h2 class="sec-title"><span class="tag">$ ./talk-to-ayush.sh</span> Interactive Terminal</h2>
       <p class="sec-sub">Type <code>help</code> to start. Try <code>projects</code>, <code>medals</code>, <code>play G</code> or <code>nether</code>.</p>
@@ -328,7 +378,7 @@
 
     <div class="block-divider" aria-hidden="true"></div>
 
-    <!-- ============ CONTACT ============ -->
+    <!-- Contact -->
     <section id="contact" class="section" data-adv="📦|Loot Found|Opened the contact section">
       <h2 class="sec-title"><span class="tag">chest.open()</span> Contact Me</h2>
       <p class="sec-sub">Internship, collab, hackathon team-up or a jam session? Reach out!</p>
@@ -349,10 +399,11 @@
       </div>
     </section>
 
-    <!-- ============ FOOTER: ground layers down to bedrock ============ -->
+    <!-- Footer: ground layers down to bedrock -->
     <footer class="footer">
       <p>Built block by block by <b>Ayush Shaw</b> · ⛏️ + ⌨️ + 🎸 · <span id="year"></span></p>
       <p class="muted">Fan-made pixel theme. Not affiliated with any game studio.</p>
+      <p class="muted">Visits are counted anonymously: no cookies, no personal data.</p>
       <div class="strata" data-pets="footer">
         <div class="layer l-top"></div>
         <div class="layer l-dirt"></div>
@@ -362,9 +413,10 @@
     </footer>
   </main>
 
-  <!-- order matters: data first, then the guitar, then the main script -->
+  <!-- order matters: data first, then the guitar, then the main script, then the games -->
   <script src="data.js"></script>
   <script src="guitar.js"></script>
   <script src="script.js"></script>
+  <script src="games.js"></script>
 </body>
 </html>

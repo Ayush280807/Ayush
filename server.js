@@ -1,8 +1,8 @@
-/* =========================================================
-   server.js — tiny local web server (no installs needed)
+/*
+   server.js: tiny local web server (no installs needed)
    Run:  node server.js     (or: npm start)
    Then open http://localhost:5500 in your browser.
-   ========================================================= */
+*/
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -41,6 +41,16 @@ const TYPES = {
 http
   .createServer((req, res) => {
     let urlPath = decodeURIComponent(req.url.split("?")[0]);
+
+    // /api/track and /api/stats run the same files Vercel runs on the live site
+    const api = urlPath.match(/^\/api\/([a-z]+)$/);
+    if (api) {
+      const file = path.join(ROOT, "api", api[1] + ".js");
+      if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }
+      return Promise.resolve(require(file)(req, res)).catch(() => { res.statusCode = 500; res.end(); });
+    }
+    if (urlPath.startsWith("/api/")) { res.writeHead(404); return res.end(); }
+    if (urlPath === "/stats") urlPath = "/stats.html";
     if (urlPath.endsWith("/")) urlPath += "index.html";
     const filePath = path.join(ROOT, urlPath);
 
@@ -48,7 +58,7 @@ http
     if (!filePath.startsWith(ROOT)) { res.writeHead(403); return res.end("Forbidden"); }
 
     fs.readFile(filePath, (err, data) => {
-      if (err) { res.writeHead(404); return res.end("404 — file not found"); }
+      if (err) { res.writeHead(404); return res.end("404: file not found"); }
       res.writeHead(200, { ...SECURITY, "Content-Type": TYPES[path.extname(filePath).toLowerCase()] || "application/octet-stream" });
       res.end(data);
     });

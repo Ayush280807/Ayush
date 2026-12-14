@@ -1,11 +1,12 @@
-/* =========================================================
+/* © 2025-2026 Ayush Shaw. All rights reserved. */
+/*
    Playable 6-string guitar
    - Karplus-Strong plucked-string synthesis (Web Audio)
    - Hold frets with mouse / touch, drag to slide
    - Right-click (or long-press) to pin a finger
    - Chords, strumming, keyboard: e a d g b E(shift)
    - Capo (frets 1-7) and auto-play songs: Perfect, Jam
-   ========================================================= */
+*/
 (function () {
   "use strict";
 
@@ -417,7 +418,7 @@
       peg.className = "peg";
       peg.style.top = `calc(11px + ${(s + 0.5) * (194 / 6)}px)`;
       peg.innerHTML = `<i></i>${STRINGS[s].label}<em>${STRINGS[s].keyLabel}</em>`;
-      peg.title = `${STRINGS[s].desc} string — key "${STRINGS[s].keyLabel}"`;
+      peg.title = `${STRINGS[s].desc} string: key "${STRINGS[s].keyLabel}"`;
       peg.addEventListener("pointerdown", (e) => { e.preventDefault(); muted[s] = false; render(); pluck(s); });
       els.pegs.appendChild(peg);
     }
@@ -616,7 +617,7 @@
                      "D!"         = strum once and cut (hand mutes the strings), like the stops in the song
      The song clamps its own capo on while it plays and gives yours back when it stops.
      Styles (positions are in eighth notes):
-       waltz  : 6/8, ALL downstrokes in triplets "D d d D d d" — how Ed Sheeran strums Perfect:
+       waltz  : 6/8, ALL downstrokes in triplets "D d d D d d": how Ed Sheeran strums Perfect:
                 the first stroke of each group is full and heavier, the two after it are lighter
                 and mostly catch the higher strings
        strum4 : 4/4 pop strumming  D . D U . U D U
