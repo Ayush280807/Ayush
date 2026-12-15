@@ -153,6 +153,10 @@ body.nether .cloud, body.end .cloud { opacity: 0; }
   background: #6f6f6f; border: 0; box-shadow: inset 2px 2px #aaa, inset -2px -2px #3a3a3a;
 }
 .mc-icon-btn { border: 2px solid #000; height: 40px; }
+.mc-icon-btn.help-btn { width: auto; padding: 0 10px; font-family: var(--ui); font-weight: 700; font-size: 17px; color: #fff; text-shadow: 2px 2px 0 #000; background: #3d8b2a; box-shadow: inset 2px 2px #7ed65f, inset -2px -2px #1f5514; }
+.mc-icon-btn.help-btn:hover { background: #4ca535; }
+.mc-btn.tour-start { margin-top: 10px; background: #3d8b2a; box-shadow: inset 2px 2px #7ed65f, inset -2px -2px #1f5514; color: #fff; }
+.mc-btn.tour-start:hover { background: #4ca535; }
 .dims button:hover, .mc-icon-btn:hover { background: #7e88bf; }
 .dims button.on { background: #3d8b2a; box-shadow: inset 2px 2px #7ed65f, inset -2px -2px #1f5514; }
 body.nether .dims button.on { background: #b3401c; box-shadow: inset 2px 2px #ff9a6a, inset -2px -2px #5a1a08; }
@@ -663,6 +667,7 @@ body.shake { animation: shake .5s; }
   .topbar { top: 6px; gap: 6px; }
   .xp { width: 34vw; }
   .dims button, .mc-icon-btn { width: 32px; height: 32px; font-size: 15px; }
+  .mc-icon-btn.help-btn { padding: 0 6px; font-size: 14px; }
   .inv-grid { grid-template-columns: repeat(6, 1fr); }
   .proj-grid, .cert-grid { grid-template-columns: 1fr; }
   #toasts { right: 6px; top: 50px; }

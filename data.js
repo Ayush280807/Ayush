@@ -84,6 +84,9 @@ window.PORTFOLIO_DATA = {
     ],
     other: [
       { icon: "🥇", label: "1st Prize: TechFest (Smart Autonomous Robotic Car)" },
+      { icon: "🏆", label: "Best Overall Performer of the Year: School, 2014–15" },
+      { icon: "🎨", label: "Many 1st Prizes: School drawing competitions" },
+      { icon: "🥉", label: "Bronze: District-level Karate Competition" },
       { icon: "🥉", label: "3rd Place: SIH 2025 Internal Hackathon (Hardware)" },
     ],
   },
@@ -111,6 +114,9 @@ window.PORTFOLIO_DATA = {
      link: optional { label, url } shown as a button on the card
      ------------------------------------------------------- */
   achievements: [
+    { icon: "🏆", title: "Best Overall Performer", desc: "Named Best Overall Performer of the Year at my school.", when: "2014–15", status: "done" },
+    { icon: "🎨", title: "Drawing Champion", desc: "Won many 1st prizes in drawing competitions during my school years.", when: "School", status: "done" },
+    { icon: "🥋", title: "Karate: District Bronze", desc: "Trained in karate and won a bronze medal at a district-level competition.", when: "School", status: "done" },
     { icon: "🏫", title: "Event Crew", desc: "Member of my school's events team. Helped plan and run school events.", when: "School", status: "done" },
     { icon: "🎓", title: "New World: B.Tech", desc: "Started B.Tech at Techno Bengal Institute of Technology (MAKAUT).", when: "College", status: "done" },
     { icon: "🥉", title: "SIH 2025 Internal Hackathon", desc: "Came 3rd in the hardware section of our internal Smart India Hackathon round.", when: "2025", status: "done" },
@@ -120,6 +126,7 @@ window.PORTFOLIO_DATA = {
     { icon: "🏅", title: "Bits to Bytes 2K26", desc: "Won 3 gold, 2 silver and 1 bronze medal, plus a trophy, at the college fest.", when: "2026", status: "done" },
     { icon: "☀️", title: "SIH 2026: Suryantra & PackSmart AI", desc: "Took part in Smart India Hackathon 2026: built the Suryantra machine and PackSmart AI.", when: "2026", status: "done", link: { label: "See projects", url: "#projects" } },
     { icon: "🟢", title: "GDG on Campus: Rookie Team", desc: "Joined the rookie team of Google Developer Group on Campus at my college.", when: "2026", status: "done" },
+    { icon: "📣", title: "Campus Crew Ambassador", desc: "Selected as a Campus Ambassador for Campus Crew.", when: "College", status: "done" },
     { icon: "📜", title: "Certificate Collector", desc: "10+ certificates: prompt engineering, Python, GenAI, Firebase & AI, PWA and more.", when: "Ongoing", status: "done", link: { label: "View certificates", url: "#loot" } },
     { icon: "🔧", title: "Electronics Repair Management System", desc: "Built a repair service management system as my college project.", when: "2026", status: "done" },
     { icon: "📘", title: "Semester 3", desc: "2nd year, 3rd semester. Currently grinding through it.", when: "Now", status: "progress" },

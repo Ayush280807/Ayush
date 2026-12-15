@@ -1030,7 +1030,7 @@
     const log = $("#chatLog"), typed = $("#typed");
     const CHAT = [
       { sys: [["Ayush joined the game", "c-yellow"]] },
-      { sys: [["New here? Press ? at the top for a quick tour", "c-gray"]] },
+      { sys: [["New here? Press Tour at the top for a quick walk-through", "c-gray"]] },
       { say: "hey! I build hardware + software 👋" },
       { say: "/cd projects/suryantra" },
       { sys: [["Ayush has made the advancement ", ""], ["[1st Prize – TechFest]", "c-green"]] },
@@ -1156,6 +1156,9 @@
     ["⚙️", "Hardware & Robotics", "Suryantra machine, the autonomous robotic car and the Guardian Glove.", 1],
     ["🎨", "Graphic Design", "Graphic designer for Impulse 2026.", 1],
     ["🎬", "Video Editing", "I edit videos now and then.", 1],
+    ["✏️", "Drawing", "Drawing since school. Many 1st prizes in drawing competitions.", 1],
+    ["🥋", "Karate", "Trained in karate. District-level bronze medal.", 1],
+    ["📣", "Campus Ambassador", "Selected as a Campus Ambassador for Campus Crew.", 1],
     ["🗣️", "Communication", "Good at talking with people and coordinating teams.", 1],
     ["⚡", "Fast Learner", "I pick up new things quickly and love exploring.", 1],
     ["🔁", "Open to Feedback", "Good or bad, I take it, learn and improve.", 1],
@@ -1535,16 +1538,18 @@
   <span class="cmd">clear</span>             clear the screen
 <span class="muted">…and a few secret ones 👀</span>`),
       whoami: () => print(`<span class="ok">Ayush Shaw</span>: B.Tech student (2nd year, 3rd sem) at Techno Bengal Institute of Technology (MAKAUT).
-Builder 🛠️ · Python/C++/Java 💻 · Guitarist 🎸 · Gamer 🎮 · GDG on Campus rookie 🟢`),
+Builder 🛠️ · Python/C++/Java 💻 · Guitarist 🎸 · Gamer 🎮 · GDG on Campus rookie 🟢 · Campus Crew ambassador 📣`),
       about: () => print(`Hey! I'm Ayush 👋 a fast learner who loves exploring and unlocking new skills.
 I build software and hardware: Veridian Bank, PackSmart AI, Suryantra, a robotic car…
 I take good and bad feedback, learn from it and keep improving.
-Off-screen: guitar, gaming, graphic design, video editing and encyclopedias 📚`),
+Off-screen: guitar, gaming, drawing, karate, graphic design, video editing and encyclopedias 📚`),
       education: () => print(`<span class="gold">🏫 School</span>
+  Best Overall Performer of the Year (2014–15)
+  Many 1st prizes in drawing competitions · District bronze in karate
   Member of the school events team. Helped plan &amp; run school events.
 <span class="gold">🎓 College</span>
   B.Tech · Techno Bengal Institute of Technology · MAKAUT
-  2nd year, 3rd semester · GDG on Campus rookie team`),
+  2nd year, 3rd semester · GDG on Campus rookie team · Campus Crew ambassador`),
       projects: () => print(`<span class="gold">🛠️ Projects:</span>\n` + DATA.projects.map((p) =>
         `  ${p.icon} <span class="cmd">${esc(p.name)}</span> <span class="muted">[${PROJECT_STATUS[p.status] || p.status}]</span>\n     ${esc(p.desc)}` +
         (p.github ? `\n     GitHub: ${link(p.github)}` : "") + (p.live ? `\n     Live:   ${link(p.live)}` : "")).join("\n")),
@@ -1561,6 +1566,7 @@ Off-screen: guitar, gaming, graphic design, video editing and encyclopedias 📚
       certificates: () => print(`<span class="gold">📚 Certificates:</span>\n` + DATA.certificates.map((c) => `  📕 ${esc(c.title)} <span class="muted">· ${esc(c.issuer)}</span>`).join("\n")),
       skills: () => print(ITEMS.map((i) => `  ${i[0]} <span class="cmd">${i[1]}</span>${i[3] > 1 ? " x" + i[3] : ""}: ${i[2]}`).join("\n")),
       hobbies: () => print(`🎸 Guitar · 🎮 Gaming (Minecraft) · 📚 Reading encyclopedias &amp; visual dictionaries
+✏️ Drawing (many 1st prizes at school) · 🥋 Karate (district bronze)
 🎨 Graphic design (Impulse 2026) · 🎬 Video editing`),
       guitar: () => print(`🎸 Yes, I play guitar! Six strings: E A D G B E.
    Try: <span class="cmd">play G</span>, <span class="cmd">play Em</span>, <span class="cmd">perfect</span>, or <span class="cmd">goto guitar</span> to play it yourself.`),
@@ -1733,7 +1739,7 @@ Type <span class="cmd">help</span> to see what you can do. Use ↑/↓ for histo
     { sel: ".title-screen .ground", title: "Click the animals", text: "The little animals walking around are clickable. Each one has its own sound and does something funny." },
     { sel: "#projGrid", title: "My projects", text: "The things I've built, with links to the code and the live apps." },
     { sel: "#arcade .arcade", title: "Arcade", text: "Four mini games I made: Bubble Shooter, Snake, Creeper Sweeper and Block 2048. Your best scores are saved." },
-    { sel: "#guitar .guitar-wrap", title: "A real guitar", text: "Click a string to play it, pick a chord, or press ▶ Perfect to hear a full song." },
+    { sel: "#guitar .guitar-wrap", title: "A real guitar", text: "Click a string to play it, pick a chord, press ▶ Perfect to hear a full song, or open Jam Mode to strum along." },
     { sel: "#contact .grid-2", title: "Say hi", text: "Internship, project or just a chat? All my contact details are here." },
   ];
   function tour() {
@@ -1758,7 +1764,7 @@ Type <span class="cmd">help</span> to see what you can do. Use ↑/↓ for histo
     const close = (finished) => {
       spot.remove(); card.remove();
       removeEventListener("scroll", onMove); removeEventListener("resize", onMove); removeEventListener("keydown", onKey, true);
-      try { localStorage.setItem("ayush-tour", "done"); } catch (_) {}
+      try { if (finished) localStorage.setItem("ayush-tour", "done"); sessionStorage.setItem("ayush-tour", "seen"); } catch (_) {}
       if (finished) advancement("🧭", "Tour Complete", "Took the quick tour of the site");
     };
     const go = (n) => {
@@ -1788,9 +1794,13 @@ Type <span class="cmd">help</span> to see what you can do. Use ↑/↓ for histo
     go(0);
   }
   function tourInvite() {
-    $("#helpBtn")?.addEventListener("click", () => { $(".tour-invite")?.remove(); if (!$(".tour-card")) tour(); });
+    /* The invite comes back on every new visit until the tour has been finished once;
+       "No thanks" only hides it for this visit. The Tour buttons always work. */
+    const startTour = () => { $(".tour-invite")?.remove(); if (!$(".tour-card")) tour(); };
+    $("#helpBtn")?.addEventListener("click", startTour);
+    $("#tourBtn")?.addEventListener("click", startTour);
     let seen = false;
-    try { seen = !!localStorage.getItem("ayush-tour"); } catch (_) {}
+    try { seen = localStorage.getItem("ayush-tour") === "done" || !!sessionStorage.getItem("ayush-tour"); } catch (_) {}
     if (seen) return;
     setTimeout(() => {
       if ($(".tour-card")) return;
@@ -1799,7 +1809,7 @@ Type <span class="cmd">help</span> to see what you can do. Use ↑/↓ for histo
       box.innerHTML = `<p><b>New here?</b> Take a 30-second tour of the site.</p>
         <div class="tour-btns"><button class="tour-skip">No thanks</button><button class="tour-next">Show me around</button></div>`;
       document.body.appendChild(box);
-      const done = () => { box.remove(); try { localStorage.setItem("ayush-tour", "seen"); } catch (_) {} };
+      const done = () => { box.remove(); try { sessionStorage.setItem("ayush-tour", "seen"); } catch (_) {} };
       box.querySelector(".tour-skip").addEventListener("click", done);
       box.querySelector(".tour-next").addEventListener("click", () => { done(); scrollTo({ top: 0, behavior: "smooth" }); setTimeout(tour, 400); });
     }, 3500);
