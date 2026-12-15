@@ -99,7 +99,7 @@
       <div class="grid-2">
         <div class="mc-panel profile-card">
           <div class="avatar-wrap">
-            <canvas id="avatar" width="16" height="16"></canvas>
+            <canvas id="avatar" width="16" height="16" role="button" tabindex="0" aria-label="Ayush's pixel avatar (click to say hi)"></canvas>
             <div class="nametag">Ayush Shaw</div>
           </div>
           <div class="bars">
@@ -250,6 +250,7 @@
             <span class="arc-stat"><small id="arcS1Label">Score</small><b id="arcS1">0</b></span>
             <span class="arc-stat"><small id="arcS2Label">Best</small><b id="arcS2">0</b></span>
             <button class="arc-btn ghost" id="arcAlt" hidden></button>
+            <button class="arc-btn ghost" id="arcPause" hidden aria-pressed="false">⏸ Pause</button>
             <button class="arc-btn" id="arcRestart">↻ Restart</button>
           </div>
           <div class="arcade-screen">
@@ -270,7 +271,7 @@
     <!-- Guitar -->
     <section id="guitar" class="section" data-adv="🎸|Rock On|Found Ayush's guitar">
       <h2 class="sec-title"><span class="tag">new Guitar({ strings: 6 })</span> Play My Guitar</h2>
-      <p class="sec-sub">My acoustic guitar (dreadnought, 15 frets), the way you see it when I face you: body on the left, thick low E string on top. Hold a fret, then strum over the soundhole.</p>
+      <p class="sec-sub">My acoustic guitar (dreadnought, 16 frets), the way you see it when I face you: body on the left, thick low E string on top. Hold a fret, then strum over the soundhole.</p>
 
       <div class="guitar-wrap">
         <!-- order: body | fretboard | nut | headstock (right-handed, front view) -->
@@ -342,9 +343,31 @@
       </div>
       <div class="menu-row left">
         <button class="mc-btn" id="songBtn">▶ Perfect (Ed Sheeran) · capo 1</button>
-        <button class="mc-btn" id="jamBtn">▶ Jam: G–D–Em–C</button>
+        <button class="mc-btn" id="jamBtn" aria-expanded="false" aria-controls="jamPanel">🎛️ Jam Mode</button>
         <button class="mc-btn" id="strumBtn">Strum ↓ (Space)</button>
         <button class="mc-btn" id="clearBtn">Release fingers</button>
+      </div>
+
+      <div class="jam-panel" id="jamPanel" hidden>
+        <div class="jam-head">
+          <div><h3>🎛️ Jam Mode</h3><p class="muted">Pick a chord, strum it, or start the rhythm and switch chords while it plays. Changes land on the next stroke, so you stay in time.</p></div>
+          <button class="mc-btn" id="jamExit">✕ Exit</button>
+        </div>
+        <div class="jam-now"><span class="muted">Chord:</span> <b id="jamNow">Pick a chord</b> <span class="jam-beats" id="jamBeats" aria-hidden="true"></span></div>
+        <div class="jam-pads" id="jamPads"></div>
+        <div class="jam-row">
+          <button class="mc-btn" id="jamDown">↓ Strum down</button>
+          <button class="mc-btn" id="jamUp">↑ Strum up</button>
+          <button class="mc-btn" id="jamMute">✋ Mute strings</button>
+        </div>
+        <div class="jam-row">
+          <label class="jam-field">Rhythm <select id="jamStyle"></select></label>
+          <label class="jam-field">Tempo <input type="range" id="jamTempo" min="60" max="140" step="1" value="90" /> <output id="jamBpm">90 BPM</output></label>
+          <button class="mc-btn" id="jamPlay">▶ Start rhythm</button>
+        </div>
+        <p class="muted jam-label">Chord progressions (loop one chord per bar):</p>
+        <div class="jam-progs" id="jamProgs"></div>
+        <p class="jam-help"><kbd>1</kbd>–<kbd>9</kbd> <kbd>0</kbd> <kbd>-</kbd> chords · <kbd>Space</kbd> or <kbd>↓</kbd> strum down · <kbd>Shift</kbd>+<kbd>Space</kbd> or <kbd>↑</kbd> strum up · <kbd>M</kbd> mute · <kbd>Enter</kbd> start/stop rhythm · <kbd>Esc</kbd> exit. The capo above works here too.</p>
       </div>
 
       <div class="mc-panel howto">
@@ -355,6 +378,8 @@
           <li>🎵 Swipe the mouse across the strings on the <b>body</b> to strum.</li>
           <li>🗜️ Use <b>Capo − / +</b> to clamp a capo on frets 1–7. Chords move up with it, just like a real guitar. Auto-play puts on its own capo and gives yours back after.</li>
           <li>⌨️ <kbd>e</kbd> low E · <kbd>a</kbd> A · <kbd>d</kbd> D · <kbd>g</kbd> G · <kbd>b</kbd> B · <kbd>Shift</kbd>+<kbd>E</kbd> high E (upper octave) · <kbd>Space</kbd> strum</li>
+          <li>🎛️ <b>Jam Mode</b> gives you chord pads, strum buttons, a rhythm with tempo, and chord progressions to play along with.</li>
+          <li>🎼 Standard tuning E A D G B E (low to high). Every fret is exactly one semitone higher.</li>
         </ul>
       </div>
     </section>

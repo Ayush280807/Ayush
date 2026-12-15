@@ -8,6 +8,11 @@ const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 5500;
+const HOST = "127.0.0.1";   // only this computer can open it, not other devices on the Wi-Fi
+
+// files that stay private even locally: anything hidden (.env.local, .git…), the stats key,
+// the local guides and report, and this server's own files
+const PRIVATE = /(^|\/)\.|(^|\/)(stats-key\.txt|server\.js|package(-lock)?\.json|README\.md|CODE_GUIDE\.md|[^/]*\.pdf)$/i;
 
 // use the same security headers as the live site (from vercel.json), so problems show up locally first.
 // HTTPS-only rules are skipped because this local server is plain http.
@@ -40,7 +45,9 @@ const TYPES = {
 
 http
   .createServer((req, res) => {
-    let urlPath = decodeURIComponent(req.url.split("?")[0]);
+    let urlPath;
+    try { urlPath = decodeURIComponent(req.url.split("?")[0]); }
+    catch (_) { res.writeHead(400); return res.end("Bad address"); }   // a broken %-code must not crash the server
 
     // /api/track and /api/stats run the same files Vercel runs on the live site
     const api = urlPath.match(/^\/api\/([a-z]+)$/);
@@ -54,8 +61,10 @@ http
     if (urlPath.endsWith("/")) urlPath += "index.html";
     const filePath = path.join(ROOT, urlPath);
 
-    // safety: never serve files outside this folder
-    if (!filePath.startsWith(ROOT)) { res.writeHead(403); return res.end("Forbidden"); }
+    // safety: never serve files outside this folder, or the private ones inside it
+    if (!filePath.startsWith(ROOT + path.sep) || PRIVATE.test(path.relative(ROOT, filePath).split(path.sep).join("/"))) {
+      res.writeHead(404); return res.end("404: file not found");
+    }
 
     fs.readFile(filePath, (err, data) => {
       if (err) { res.writeHead(404); return res.end("404: file not found"); }
@@ -63,7 +72,7 @@ http
       res.end(data);
     });
   })
-  .listen(PORT, () => {
+  .listen(PORT, HOST, () => {
     console.log(`\n  ⛏️  Ayush's portfolio is running!`);
     console.log(`  👉 Open http://localhost:${PORT}\n  (press Ctrl + C to stop)\n`);
   });

@@ -5,7 +5,7 @@
    - Hold frets with mouse / touch, drag to slide
    - Right-click (or long-press) to pin a finger
    - Chords, strumming, keyboard: e a d g b E(shift)
-   - Capo (frets 1-7) and auto-play songs: Perfect, Jam
+   - Capo (frets 1-7), auto-play of Perfect, and Jam Mode (chord pads + rhythm)
 */
 (function () {
   "use strict";
@@ -226,7 +226,7 @@
     { midi: 64, key: "E", keyLabel: "⇧E", label: "E", desc: "high E" },
   ];
   const THICK = [5, 4.3, 3.6, 3, 2.3, 1.7];
-  const FRETS = 15;   // acoustic guitar: the neck meets the body at fret 14, fret 15 sits over the body joint
+  const FRETS = 16;   // 16 playable frets (every fret = one semitone)
 
   // low E -> high E, -1 = muted
   const CHORDS = {
@@ -361,10 +361,10 @@
     if (!els.guitar) return false;
 
     /* RIGHT-HANDED GUITAR, FRONT VIEW (as the audience sees it):
-       body on the LEFT, headstock on the RIGHT, so fret 15 is next to the body
+       body on the LEFT, headstock on the RIGHT, so fret 16 is next to the body
        and fret 1 is next to the nut. The thick low E string is on TOP. */
     const fretWidth = (f) => Math.pow(2, -(f - 1) / 12);      // real frets get narrower up the neck
-    const colToFret = (c) => FRETS - c + 1;                   // column 1 (left, next to the body) = fret 15
+    const colToFret = (c) => FRETS - c + 1;                   // column 1 (left, next to the body) = fret 16
     const colWidths = [];
     for (let c = 1; c <= FRETS; c++) colWidths.push(fretWidth(colToFret(c)));
     const total = colWidths.reduce((a, b) => a + b, 0);
@@ -438,7 +438,7 @@
     document.getElementById("strumBtn")?.addEventListener("click", () => strum("down"));
     document.getElementById("clearBtn")?.addEventListener("click", clear);
     document.getElementById("songBtn")?.addEventListener("click", () => toggleSong("perfect"));
-    document.getElementById("jamBtn")?.addEventListener("click", () => toggleSong("jam"));
+    document.getElementById("jamBtn")?.addEventListener("click", () => (jam.open ? jamExit() : jamOpen()));
     document.getElementById("capoDown")?.addEventListener("click", () => setCapo(capo - 1));
     document.getElementById("capoUp")?.addEventListener("click", () => setCapo(capo + 1));
     setCapo(0);
@@ -464,7 +464,7 @@
       if (e.button === 2) return; // right click handled by contextmenu
       const c = e.target.closest(".fret-cell"); if (!c) return;
       e.preventDefault();
-      board.setPointerCapture(e.pointerId);
+      try { board.setPointerCapture(e.pointerId); } catch (_) {}
       const s = +c.dataset.s, f = +c.dataset.f;
       pointers.set(e.pointerId, { s, f, x: e.clientX, y: e.clientY });
       muted[s] = false;
@@ -592,6 +592,7 @@
     }
     if (currentChordKey) setChord(currentChordKey);
     else render();
+    if (jam.open) { jamWarm(); jamMark(); }
     if (!currentSong) show(capo ? `Capo on fret ${capo} <span class="muted">· every open string is ${capo} semitone${capo > 1 ? "s" : ""} higher</span>` : `Capo off`);
     return capo;
   }
@@ -648,13 +649,6 @@
       ],
       end: "G",         // last G: strum and let it ring
     },
-    jam: {
-      title: "Jam G–D–Em–C",
-      capo: 0,
-      eighth: 0.3,
-      sections: [{ name: "Groove", style: "strum4", vol: 1, chords: ["G", "D", "Em", "C", "G", "D", "C", "C"] }],
-      end: "G",
-    },
   };
   // bass string of each chord (0 = low E, 1 = A, 2 = D)
   const ROOT = { G: 0, Em: 0, E: 0, F: 0, "D/F#": 0, C: 1, Am: 1, A: 1, Asus2: 1, Bm7: 1, D: 2, Dm: 2 };
@@ -678,7 +672,7 @@
   };
   const BAR_LEN = { waltz: 6, strum4: 8, strum6: 6, pick: 6 };
   let currentSong = null, capoBeforeSong = null;
-  const songBtns = { perfect: "songBtn", jam: "jamBtn" };
+  const songBtns = { perfect: "songBtn" };
 
   function muteAll() { for (let s = 0; s < 6; s++) damp(s); }
 
@@ -698,6 +692,7 @@
     const wasPlaying = currentSong;
     stopSong();
     if (wasPlaying === id || !SONGS[id]) return false;
+    if (jam.open) jamExit();
     const song = SONGS[id];
     Audio.ensure();
     currentSong = id;
@@ -738,6 +733,195 @@
     return song.title;
   }
 
+
+  /* ---------------- JAM MODE ----------------
+     Chord pads (keys 1-9, 0, -), strum buttons, and an optional rhythm that keeps strumming
+     while you switch chords. A chord picked while the rhythm runs changes on the next stroke,
+     so the change always lands in time. Progressions loop one chord per bar. */
+  const JAM_STYLES = {
+    pop:   { name: "Pop 4/4",        steps: 8, perBeat: 2, hits: { 0: "D", 2: "D", 3: "U", 5: "U", 6: "D", 7: "U" } },
+    waltz: { name: "Waltz 6/8",      steps: 6, perBeat: 3, hits: { 0: "D", 1: "d", 2: "d", 3: "D", 4: "d", 5: "d" } },
+    pick:  { name: "Fingerpick 6/8", steps: 6, perBeat: 3, hits: { 0: "B", 1: 3, 2: 4, 3: 5, 4: 4, 5: 3 } },
+    ballad:{ name: "Ballad 4/4",     steps: 8, perBeat: 2, hits: { 0: "D", 4: "D", 6: "D", 7: "U" } },
+  };
+  // every chord here is diatonic to its key (checked note by note in the README)
+  const JAM_PROGRESSIONS = [
+    { name: "G – D – Em – C", key: "G: I–V–vi–IV", chords: ["G", "D", "Em", "C"] },
+    { name: "G – Em – C – D", key: "G: I–vi–IV–V", chords: ["G", "Em", "C", "D"] },
+    { name: "Em – C – G – D", key: "G: vi–IV–I–V", chords: ["Em", "C", "G", "D"] },
+    { name: "C – G – Am – F", key: "C: I–V–vi–IV", chords: ["C", "G", "Am", "F"] },
+    { name: "Am – F – C – G", key: "C: vi–IV–I–V", chords: ["Am", "F", "C", "G"] },
+    { name: "D – A – Bm7 – G", key: "D: I–V–vi7–IV", chords: ["D", "A", "Bm7", "G"] },
+  ];
+  const JAM_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-"];
+  const jam = { open: false, playing: false, style: "pop", bpm: 90, step: 0, next: 0, timer: null, queued: null, prog: null, bar: 0 };
+  const padKeys = () => Object.keys(CHORDS).filter((k) => !CHORDS[k].hidden);
+  const $id = (id) => document.getElementById(id);
+
+  function jamBuild() {
+    const pads = $id("jamPads"); if (!pads || pads.childElementCount) return;
+    padKeys().forEach((k, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "jam-pad"; b.dataset.chord = k;
+      b.innerHTML = `<b>${k}</b><small>${CHORDS[k].name}</small><kbd>${JAM_KEYS[i] || ""}</kbd>`;
+      b.title = `${CHORDS[k].name} (key ${JAM_KEYS[i]})`;
+      b.addEventListener("click", () => jamChord(k, true));
+      pads.appendChild(b);
+    });
+    const progs = $id("jamProgs");
+    JAM_PROGRESSIONS.forEach((p, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "jam-prog"; b.dataset.i = i;
+      b.innerHTML = `${p.name}<small>${p.key}</small>`;
+      b.addEventListener("click", () => jamProgression(i));
+      progs.appendChild(b);
+    });
+    const sel = $id("jamStyle");
+    Object.entries(JAM_STYLES).forEach(([k, v]) => { const o = document.createElement("option"); o.value = k; o.textContent = v.name; sel.appendChild(o); });
+    sel.value = jam.style;
+    sel.addEventListener("change", () => { jam.style = sel.value; jam.step = 0; jamBeatDots(); });
+    const tempo = $id("jamTempo");
+    tempo.addEventListener("input", () => { jam.bpm = +tempo.value; $id("jamBpm").textContent = jam.bpm + " BPM"; });
+    $id("jamPlay").addEventListener("click", () => (jam.playing ? jamStop() : jamStart()));
+    $id("jamDown").addEventListener("click", () => jamStrum("down"));
+    $id("jamUp").addEventListener("click", () => jamStrum("up"));
+    $id("jamMute").addEventListener("click", jamMute);
+    $id("jamExit").addEventListener("click", jamExit);
+    // keys only while Jam Mode is open: they would otherwise jump around the page
+    window.addEventListener("keydown", (e) => {
+      if (!jam.open || !guitarVisible || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === "INPUT" && t.type !== "range" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      const i = JAM_KEYS.indexOf(e.key);
+      let used = true;
+      if (i >= 0 && padKeys()[i]) { if (!e.repeat) jamChord(padKeys()[i], true); }
+      else if (e.key === " ") { if (!e.repeat) jamStrum(e.shiftKey ? "up" : "down"); }
+      else if (e.key === "ArrowDown") { if (!e.repeat) jamStrum("down"); }
+      else if (e.key === "ArrowUp") { if (!e.repeat) jamStrum("up"); }
+      else if (e.key === "m" || e.key === "M") jamMute();
+      else if (e.key === "Enter") { if (!e.repeat) (jam.playing ? jamStop() : jamStart()); }
+      else if (e.key === "Escape") jamExit();
+      else used = false;
+      if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    jamBeatDots();
+  }
+
+  function jamBeatDots() {
+    const box = $id("jamBeats"); if (!box) return;
+    const st = JAM_STYLES[jam.style], beats = st.steps / st.perBeat;
+    box.replaceChildren(...Array.from({ length: beats }, () => document.createElement("i")));
+  }
+
+  // make the notes of the chords ready before they are needed (no delay on the first strum)
+  function jamWarm() {
+    const ctx = Audio.ensure(); if (!ctx) return;
+    const notes = new Set();
+    padKeys().forEach((k) => CHORDS[k].shape.forEach((f, s) => { if (f >= 0) notes.add(STRINGS[s].midi + Math.max(f + capo, capo)); }));
+    const list = [...notes].filter((m) => !Audio.cache.has(m));
+    const one = () => { const m = list.shift(); if (m === undefined) return; Audio.stringBuffer(m); setTimeout(one, 0); };
+    one();
+  }
+
+  function jamMark() {
+    const now = currentChordKey, q = jam.queued;
+    document.querySelectorAll(".jam-pad").forEach((b) => {
+      b.classList.toggle("on", b.dataset.chord === now);
+      b.classList.toggle("next", !!q && b.dataset.chord === q && q !== now);
+    });
+    document.querySelectorAll(".jam-prog").forEach((b) => b.classList.toggle("on", jam.prog !== null && +b.dataset.i === jam.prog));
+    const label = $id("jamNow");
+    if (label) label.textContent = now ? CHORDS[now].name + (capo ? ` · capo ${capo}` : "") : "Pick a chord";
+  }
+
+  function jamChord(k, byHand) {
+    if (byHand && jam.prog !== null) jam.prog = null;          // taking over by hand stops the progression
+    if (jam.playing) { jam.queued = k; jamMark(); return; }   // lands on the next stroke
+    setChord(k); jamMark(); strum("down");
+  }
+
+  function jamStrum(dir) {
+    if (jam.queued) { setChord(jam.queued); jam.queued = null; jamMark(); }
+    strum(dir, dir === "up" ? 0.75 : 1, dir === "up");
+  }
+
+  function jamMute() { muteAll(); show(`Strings muted <span class="muted">· pick a chord or strum again</span>`); }
+
+  function jamProgression(i) {
+    jam.prog = i; jam.bar = 0;
+    jam.queued = JAM_PROGRESSIONS[i].chords[0];
+    if (!jam.playing) jamStart(); else jam.step = 0;
+    jamMark();
+  }
+
+  function jamTick() {
+    const st = JAM_STYLES[jam.style];
+    const stepLen = 60 / jam.bpm / st.perBeat * 1000;
+    const now = performance.now();
+    if (now < jam.next) return;
+    jam.next += stepLen;
+    if (now - jam.next > 250) jam.next = now + stepLen;      // the tab was asleep: don't fire a burst of strums
+    const step = jam.step;
+    jam.step = (jam.step + 1) % st.steps;
+    if (step === 0 && jam.prog !== null) {
+      const p = JAM_PROGRESSIONS[jam.prog].chords;
+      jam.queued = p[jam.bar % p.length]; jam.bar++;
+    }
+    if (jam.queued && (step === 0 || st.hits[step] !== undefined)) { setChord(jam.queued); jam.queued = null; jamMark(); }
+    const dots = $id("jamBeats")?.children;
+    if (dots && step % st.perBeat === 0) [...dots].forEach((d, i) => d.classList.toggle("on", i === step / st.perBeat));
+    if (!currentChordKey) return;                              // nothing to play yet
+    const h = st.hits[step];
+    if (h === undefined) return;
+    if (h === "D") strum("down", step === 0 ? 1 : 0.85);
+    else if (h === "d") strum("down", 0.5 + Math.random() * 0.1, true);
+    else if (h === "U") strum("up", 0.6, true);
+    else if (h === "B") pluck(ROOT[currentChordKey] ?? 0, 0.95, true);
+    else pluck(h, 0.6, true);
+  }
+
+  function jamStart() {
+    if (!jam.open) jamOpen();
+    stopSong();
+    if (!currentChordKey && !jam.queued) jam.queued = "G";
+    jam.playing = true; jam.step = 0; jam.next = performance.now() + 40;
+    clearInterval(jam.timer);
+    jam.timer = setInterval(jamTick, 8);
+    const b = $id("jamPlay"); if (b) { b.textContent = "■ Stop rhythm"; b.classList.add("on"); }
+    jamMark();
+  }
+
+  function jamStop() {
+    jam.playing = false; clearInterval(jam.timer); jam.timer = null; jam.prog = null;
+    if (jam.queued) { setChord(jam.queued); jam.queued = null; }
+    const b = $id("jamPlay"); if (b) { b.textContent = "▶ Start rhythm"; b.classList.remove("on"); }
+    document.querySelectorAll("#jamBeats i").forEach((d) => d.classList.remove("on"));
+    jamMark();
+  }
+
+  function jamOpen(progression) {
+    stopSong();
+    jamBuild();
+    const panel = $id("jamPanel"); if (!panel) return false;
+    jam.open = true; panel.hidden = false;
+    const b = $id("jamBtn"); if (b) { b.classList.add("on"); b.setAttribute("aria-expanded", "true"); }
+    jamWarm();
+    jamMark();
+    show(`Jam Mode <span class="muted">· pick a chord (keys 1-9, 0, -) and strum (↓ ↑)</span>`);
+    if (progression !== undefined) jamProgression(progression);
+    return "Jam Mode";
+  }
+
+  function jamExit() {
+    jamStop();
+    jam.open = false;
+    const panel = $id("jamPanel"); if (panel) panel.hidden = true;
+    const b = $id("jamBtn"); if (b) { b.classList.remove("on"); b.setAttribute("aria-expanded", "false"); }
+    muteAll();
+    show("Jam Mode closed");
+    return false;
+  }
+
   /* ---------------- EXPORT ---------------- */
   window.Guitar = {
     audio: Audio,
@@ -747,7 +931,8 @@
     strum,
     playChord,
     riff: () => toggleSong("perfect"),
-    jam: () => toggleSong("jam"),
+    jam: () => (jam.open ? jamExit() : jamOpen(0)),
+    jamProgressions: JAM_PROGRESSIONS,
     setCapo,
     getCapo: () => capo,
     stop: stopSong,

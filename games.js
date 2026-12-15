@@ -42,7 +42,7 @@
   }
   const ui = {
     title: $("#arcTitle"), help: $("#arcHelp"), s1l: $("#arcS1Label"), s1: $("#arcS1"), s2l: $("#arcS2Label"), s2: $("#arcS2"),
-    alt: $("#arcAlt"), restart: $("#arcRestart"), ov: $("#arcOverlay"), ovT: $("#arcOvTitle"), ovP: $("#arcOvText"), ovB: $("#arcOvBtn"),
+    alt: $("#arcAlt"), restart: $("#arcRestart"), pause: $("#arcPause"), ov: $("#arcOverlay"), ovT: $("#arcOvTitle"), ovP: $("#arcOvText"), ovB: $("#arcOvBtn"),
   };
   const hud = (a, b) => { if (a !== undefined) ui.s1.textContent = a; if (b !== undefined) ui.s2.textContent = b; };
   let ovAction = null;
@@ -83,6 +83,14 @@
       hud(score, Math.max(b, score));
       overlay("Game over", `You scored ${score}.` + (score > b ? " New best!" : ""), "Play again", () => { reset(); hideOverlay(); running = true; });
     }
+    function win() {
+      running = false;
+      const b = best.get("snake");
+      if (score > b) best.set("snake", score);
+      hud(score, Math.max(b, score));
+      overlay("You filled the board!", `Perfect game: ${score} points.`, "Play again", start);
+    }
+    function start() { reset(); hideOverlay(); running = true; }
     function tick() {
       if (queue.length) dir = queue.shift();
       const head = [body[0][0] + dir[0], body[0][1] + dir[1]];
@@ -90,7 +98,9 @@
       if (hit) return over();
       body.unshift(head);
       if (same(head, food)) {
-        score++; food = free(); step = Math.max(0.065, step - 0.003); beep(660, 0.05);
+        score++; step = Math.max(0.065, step - 0.003); beep(660, 0.05);
+        if (body.length >= N * N - 1) return win();
+        food = free();
         if (!gold && Math.random() < 0.18) { gold = free(); goldT = 6; }
         if (score === 15) adv("🐍", "Snake Charmer", "Scored 15 in Snake");
       } else if (same(head, gold)) {
@@ -136,19 +146,19 @@
     let sw = null;
     return {
       id: "snake", title: "Snake", size: [N * S, N * S], stats: ["Score", "Best"],
-      help: "Arrow keys or W A S D to turn · P to pause · on phones, swipe on the board.",
-      reset, frame,
+      help: "Arrow keys or W A S D to turn · P or ⏸ to pause · on phones, swipe on the board.",
+      reset, frame, start,
+      pause(on) { if (!running) return false; paused = on === undefined ? !paused : on; return paused; },
       key(e) {
         const k = KEYS[e.key] || KEYS[e.key.toLowerCase()];
-        if (k) { if (!running && !ui.ov.hidden) return true; turn(...k); return true; }
-        if (e.key.toLowerCase() === "p" && running) { paused = !paused; return true; }
+        if (k) { if (running && !paused) turn(...k); return true; }
         return false;
       },
       down(x, y) { sw = [x, y]; },
       up(x, y) {
         if (!sw) return;
         const dx = x - sw[0], dy = y - sw[1]; sw = null;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 18 || !running || paused) return;
         if (Math.abs(dx) > Math.abs(dy)) turn(Math.sign(dx), 0); else turn(0, Math.sign(dy));
       },
       stop() { running = false; },
@@ -160,7 +170,7 @@
     const R = 16, D = 32, COLS = 12, RH = R * Math.sqrt(3), BW = 400, BH = 580;
     const SX = BW / 2, SY = BH - 44, DANGER = BH - 100, SPEED = 760;
     const COLORS = ["#ef4444", "#facc15", "#22c55e", "#3b82f6", "#a855f7", "#f97316"];
-    let grid, parity, shot, cur, next, angle, score, level, shots, fx, running;
+    let grid, parity, shot, cur, next, angle, score, level, shots, fx, running, paused = false;
     const off = (r) => ((r + parity) & 1 ? R : 0);
     const cols = (r) => (off(r) ? COLS - 1 : COLS);
     const pos = (r, c) => [R + c * D + off(r), R + r * RH];
@@ -179,13 +189,13 @@
       for (let r = 0; r < rows; r++) { const row = Array(COLS).fill(null); for (let c = 0; c < cols(r); c++) row[c] = p[rand(p.length)]; grid.push(row); }
     }
     function reset() {
-      level = 1; score = 0; shots = 0; fx = []; shot = null; angle = -Math.PI / 2; running = false;
+      level = 1; score = 0; shots = 0; fx = []; shot = null; angle = -Math.PI / 2; running = false; paused = false;
       build(6); cur = pickColour(); next = pickColour();
       hud(0, best.get("bubbles"));
       overlay("Bubble Shooter", "Aim and shoot. Join 3 or more of the same colour to pop them, and drop everything hanging below.", "Start", () => { running = true; });
     }
     function fire() {
-      if (!running || shot) return;
+      if (!running || paused || shot) return;
       shot = { x: SX, y: SY, vx: Math.cos(angle) * SPEED, vy: Math.sin(angle) * SPEED, c: cur };
       cur = next; next = pickColour();
       beep(520, 0.04, "triangle", 0.05);
@@ -323,21 +333,25 @@
       ball(SX + 70, SY + 14, next, 0.7);
       ctx.fillStyle = "#cbd5e1"; ctx.font = "500 12px Outfit, sans-serif"; ctx.textAlign = "left"; ctx.fillText("next", SX + 88, SY + 18);
       ctx.fillText("level " + level, 12, BH - 14);
+      if (paused) { ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(0, 0, BW, BH); ctx.fillStyle = "#fff"; ctx.font = "600 28px Outfit, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Paused", BW / 2, BH / 2); }
     }
     const aimAt = (x, y) => { angle = clamp(Math.atan2(y - SY, x - SX), -Math.PI + 0.12, -0.12); };
     return {
       id: "bubbles", title: "Bubble Shooter", size: [BW, BH], stats: ["Score", "Best"],
-      help: "Move to aim, click or tap to shoot · keyboard: ← → to aim, Space to shoot.",
-      reset, frame(dt) { if (running) update(dt); else if (fx.length) update(dt); draw(); },
+      help: "Move to aim, click or tap to shoot (on phones: drag to aim, let go to shoot) · keyboard: ← → aim, Space shoot, P pause.",
+      reset, start() { reset(); hideOverlay(); running = true; },
+      pause(on) { if (!running) return false; paused = on === undefined ? !paused : on; return paused; },
+      frame(dt) { if ((running && !paused) || (!running && fx.length)) update(dt); draw(); },
       key(e) {
+        if (paused) return ["ArrowLeft", "ArrowRight", "ArrowUp", " "].includes(e.key);
         if (e.key === "ArrowLeft") { angle = clamp(angle - 0.06, -Math.PI + 0.12, -0.12); return true; }
         if (e.key === "ArrowRight") { angle = clamp(angle + 0.06, -Math.PI + 0.12, -0.12); return true; }
         if (e.key === " " || e.key === "ArrowUp") { fire(); return true; }
         return false;
       },
-      move(x, y) { aimAt(x, y); },
-      down(x, y) { aimAt(x, y); },
-      up(x, y) { aimAt(x, y); fire(); },
+      move(x, y) { if (!paused) aimAt(x, y); },
+      down(x, y) { if (!paused) aimAt(x, y); },
+      up(x, y) { if (paused) return; aimAt(x, y); fire(); },
       stop() { running = false; },
     };
   })();
@@ -345,7 +359,7 @@
   /* Creeper sweeper */
   const sweeper = (() => {
     const N = 10, MINES = 14, C = 38;
-    let cells, started, done, flags, t0, time, flagMode, hover, pressT, longPressed;
+    let cells, started, done, flags, t0, time, flagMode, hover, pressT, longPressed, pressAt = null;
     const at = (r, c) => (r >= 0 && c >= 0 && r < N && c < N ? cells[r * N + c] : null);
     const around = (r, c) => { const o = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) { const x = at(r + a, c + b); if (x) o.push(x); } return o; };
     function reset() {
@@ -440,7 +454,7 @@
     return {
       id: "sweeper", title: "Creeper Sweeper", size: [N * C, N * C], stats: ["Time", "Best"],
       help: "Click to open a square · right-click (or long-press, or Flag mode) to flag a creeper · click a number to open around it.",
-      reset, frame() { draw(); },
+      reset, frame() { draw(); }, start() { reset(); hideOverlay(); },
       alt() { flagMode = !flagMode; ui.alt.textContent = `🚩 Flag mode: ${flagMode ? "on" : "off"}`; ui.alt.classList.toggle("on", flagMode); },
       key() { return false; },
       down(x, y, e) {
@@ -448,11 +462,15 @@
         longPressed = false;
         if (e.button === 2) { toggleFlag(cell); longPressed = true; return; }
         clearTimeout(pressT);
-        pressT = setTimeout(() => { longPressed = true; toggleFlag(cell); }, 420);
+        pressAt = [x, y];
+        pressT = setTimeout(() => { longPressed = true; toggleFlag(cell); if (navigator.vibrate) navigator.vibrate(15); }, 420);
       },
-      move(x, y) { hover = cellAt(x, y); clearTimeout(pressT); },
+      move(x, y) {
+        hover = cellAt(x, y);
+        if (pressAt && Math.hypot(x - pressAt[0], y - pressAt[1]) > 12) { clearTimeout(pressT); pressAt = null; }
+      },
       up(x, y) {
-        clearTimeout(pressT);
+        clearTimeout(pressT); pressAt = null;
         const cell = cellAt(x, y); if (!cell || longPressed) return;
         if (flagMode) toggleFlag(cell);
         else if (cell.open) chord(cell);
@@ -470,7 +488,7 @@
       32: ["Iron", "#d8c3b0", "#3a2a1a"], 64: ["Copper", "#c56a3e", "#fff"], 128: ["Gold", "#f5c518", "#3a2a00"], 256: ["Redstone", "#c81d1d", "#fff"],
       512: ["Lapis", "#2a4fbf", "#fff"], 1024: ["Emerald", "#17b45a", "#fff"], 2048: ["Diamond", "#4be0e0", "#063c3c"], 4096: ["Netherite", "#4a3c3c", "#fff"],
     };
-    let tiles, score, animT, running, won, sw;
+    let tiles, score, animT, running, won, sw, pending = null, gen = 0;
     const empty = () => {
       const taken = new Set(tiles.filter((t) => !t.dead).map((t) => t.r * N + t.c)), out = [];
       for (let i = 0; i < N * N; i++) if (!taken.has(i)) out.push(i);
@@ -482,13 +500,14 @@
       tiles.push({ v: Math.random() < 0.9 ? 2 : 4, r: Math.floor(i / N), c: i % N, fr: Math.floor(i / N), fc: i % N, born: 0 });
     }
     function reset() {
-      tiles = []; score = 0; animT = 1; running = false; won = false;
+      tiles = []; score = 0; animT = 1; running = false; won = false; pending = null; gen++;
       spawn(); spawn();
       hud(0, best.get("blocks"));
       overlay("Block 2048", "Slide the blocks. Two of the same block merge into the next one: Dirt → Planks → Stone … all the way to Diamond (2048).", "Start", () => { running = true; });
     }
     function move(dr, dc) {
-      if (!running || animT < 1) return;
+      if (!running) return;
+      if (animT < 1) { pending = [dr, dc]; return; }
       const live = tiles.filter((t) => !t.dead);
       live.forEach((t) => { t.fr = t.r; t.fc = t.c; t.merged = false; });
       const g = Array.from({ length: N }, () => Array(N).fill(null));
@@ -513,7 +532,14 @@
       if (!moved) return;
       animT = 0;
       beep(330 + rand(60), 0.03, "triangle", 0.03);
-      setTimeout(() => { tiles = tiles.filter((t) => !t.dead); spawn(); hud(score); if (stuck()) over(); }, ANIM * 1000);
+      const myGen = gen;
+      setTimeout(() => {
+        if (myGen !== gen) return;             // a new game started meanwhile
+        tiles = tiles.filter((t) => !t.dead); spawn(); hud(score);
+        animT = 1;
+        if (stuck()) return over();
+        if (pending) { const p = pending; pending = null; move(...p); }
+      }, ANIM * 1000);
     }
     function stuck() {
       if (empty().length) return false;
@@ -553,7 +579,7 @@
     return {
       id: "blocks", title: "Block 2048", size: [SIZE, SIZE], stats: ["Score", "Best"],
       help: "Arrow keys or W A S D to slide · on phones, swipe on the board.",
-      reset, frame(dt) { draw(dt); },
+      reset, frame(dt) { draw(dt); }, start() { reset(); hideOverlay(); running = true; },
       key(e) { const d = DIRS[e.key] || DIRS[e.key.toLowerCase()]; if (d) { move(...d); return true; } return false; },
       down(x, y) { sw = [x, y]; },
       up(x, y) {
@@ -577,18 +603,23 @@
     ui.title.textContent = game.title; ui.help.textContent = game.help;
     ui.s1l.textContent = game.stats[0]; ui.s2l.textContent = game.stats[1];
     ui.alt.hidden = true; ui.alt.classList.remove("on");
+    ui.pause.hidden = !game.pause; showPaused(false);
     setSize(...game.size);
     game.reset();
   }
   document.querySelectorAll(".arc-card").forEach((b) => b.addEventListener("click", () => { load(b.dataset.game); focused = true; track(b.dataset.game); }));
-  ui.restart.addEventListener("click", () => { game.reset(); focused = true; });
+  function showPaused(p) { ui.pause.textContent = p ? "▶ Resume" : "⏸ Pause"; ui.pause.classList.toggle("on", !!p); ui.pause.setAttribute("aria-pressed", p ? "true" : "false"); }
+  function setPause(on) { if (!game || !game.pause) return; showPaused(game.pause(on)); }
+  ui.restart.addEventListener("click", () => { (game.start || game.reset)(); showPaused(false); focused = true; });
+  ui.pause.addEventListener("click", () => { setPause(); focused = true; });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) setPause(true); });
   ui.alt.addEventListener("click", () => { game.alt && game.alt(); focused = true; });
 
   const local = (e) => {
     const r = canvas.getBoundingClientRect();
     return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height];
   };
-  canvas.addEventListener("pointerdown", (e) => { focused = true; canvas.setPointerCapture(e.pointerId); game.down && game.down(...local(e), e); });
+  canvas.addEventListener("pointerdown", (e) => { focused = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} game.down && game.down(...local(e), e); });
   canvas.addEventListener("pointermove", (e) => game.move && game.move(...local(e), e));
   canvas.addEventListener("pointerup", (e) => game.up && game.up(...local(e), e));
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -597,11 +628,12 @@
   window.addEventListener("keydown", (e) => {
     if (!focused || !game || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
+    if ((e.key === "p" || e.key === "P") && game.pause) { setPause(); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (game.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
 
   let last = performance.now(), visible = false;
-  new IntersectionObserver((en) => { visible = en[0].isIntersecting; }).observe($("#arcade"));
+  new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (!visible) setPause(true); }).observe($("#arcade"));
   (function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (game && visible) game.frame(dt);

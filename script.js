@@ -99,10 +99,11 @@
   }
 
   // Pixel sprites
-  /* Smoother pixels: Scale2x (also called EPX), a classic pixel-art upscaler.
-     Every art pixel becomes 2x2; a corner borrows its neighbour's colour when two neighbours
-     agree, so stair-step diagonals turn into smooth slopes while colours stay crisp.
-     Three passes = 8x the detail; the browser then shrinks it to the on-screen size. */
+  /* Sprites are drawn one canvas pixel per art pixel and shown at a whole-number size
+     (3x, 4x, 5x) with image-rendering: pixelated, so every block stays square and sharp.
+     Each block gets light from above: a lighter top edge and a darker bottom edge,
+     which gives the flat side views some depth, like Minecraft's own shading.
+     scale2x() is kept for the round, smooth look if it is ever wanted again (smooth = true). */
   function scale2x(g) {
     const h = g.length, w = g[0].length, out = [];
     const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? "." : g[y][x]);
@@ -118,18 +119,29 @@
     return out;
   }
   const SMOOTH_PASSES = 3;
-  function sprite(rows, pal, scale = 4, smooth = true) {
+  const tint = (hex, k) => {                  // k > 0 lighter, k < 0 darker
+    const n = parseInt(hex.slice(1), 16), f = (v) => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k));
+    return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+  };
+  const dark = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 3 + ((n >> 8) & 255) * 6 + (n & 255)) / 10 < 45; };
+  function sprite(rows, pal, scale = 1, smooth = false) {
     const w0 = Math.max(...rows.map((r) => r.length));
     let g = rows.map((r) => r.padEnd(w0, "."));
-    let px = scale;
-    if (smooth) { for (let i = 0; i < SMOOTH_PASSES; i++) g = scale2x(g); px = 1; }
+    if (smooth) for (let i = 0; i < SMOOTH_PASSES; i++) g = scale2x(g);
+    const px = 1;
     const c = document.createElement("canvas");
     c.width = g[0].length * px; c.height = g.length * px;
     const ctx = c.getContext("2d");
+    const empty = (x, y) => y < 0 || y >= g.length || g[y][x] === "." || !pal[g[y][x]];
     g.forEach((row, y) => { for (let x = 0; x < row.length; x++) {
       const ch = row[x];
       if (ch === "." || !pal[ch]) continue;
-      ctx.fillStyle = pal[ch]; ctx.fillRect(x * px, y * px, px, px);
+      let col = pal[ch];
+      if (!smooth && col[0] === "#" && col.length === 7 && !dark(col)) {
+        if (empty(x, y - 1)) col = tint(col, 0.2);          // lit top edge
+        else if (empty(x, y + 1)) col = tint(col, -0.22);   // shaded underside
+      }
+      ctx.fillStyle = col; ctx.fillRect(x * px, y * px, px, px);
     } });
     return c.toDataURL();
   }
@@ -414,8 +426,8 @@
           if (w.x < 10 || w.x > max) { w.dir *= -1; w.x = Math.max(10, Math.min(max, w.x)); }
           if (!fast && Math.random() < 0.004) w.idle = 60 + Math.random() * 140;
           if (Math.random() < (fast ? 0.01 : 0.002)) w.dir *= -1;
-          w.ft += dt * (fast ? 2.5 : 1);
-          if (w.ft > 9) { w.ft = 0; w.frame ^= 1; }
+          w.ft += w.speed * (fast ? 4 : 1) * dt;           // legs move with the distance walked
+          if (w.ft > 5) { w.ft = 0; w.frame ^= 1; }
           setBg(w, frames[w.frame]);
         } else if (w.idle > 0) {
           w.idle -= dt;
@@ -424,8 +436,10 @@
         if (w.hop > 0) w.hop = Math.max(0, w.hop - 0.05 * dt);
         else w.hopH = 26;
         const y = (w.hop > 0 ? -Math.sin(w.hop * Math.PI) * w.hopH : 0) + levY(w, dt);
+        const still = w.speed === 0 || (w.idle > 0 && !fast);
+        const breathe = still && !w.hop ? 1 + Math.sin(now / 420 + w.x) * 0.025 : 1;   // idle: slow breathing
         w.el.style.left = w.x + "px";
-        w.el.style.transform = `translateY(${y}px) scaleX(${w.dir})`;
+        w.el.style.transform = `translateY(${y}px) scaleX(${w.dir}) scaleY(${breathe.toFixed(3)})`;
       });
       requestAnimationFrame(tick);
     }
@@ -488,15 +502,24 @@
   };
   const DIM_MOBS = { overworld: ["zombie", "creeper"], nether: ["piglin", "zpiglin"], end: ["enderman", "enderman"] };
   const mobFrames = {};
-  for (const [k, m] of Object.entries(MOBS)) mobFrames[k] = m.legs.map((l) => sprite([...m.body, ...l], m.pal, m.scale));
+  for (const [k, m] of Object.entries(MOBS)) mobFrames[k] = m.legs.map((l) => sprite([...m.body, ...l], m.pal));
   // angry zombified piglin: red eyes
-  mobFrames.zpiglinAngry = MOBS.zpiglin.legs.map((l) => sprite([...MOBS.zpiglin.body, ...l], { ...MOBS.zpiglin.pal, e: "#ff1a1a", P: "#d3463d" }, 2));
-  const mobSize = (k) => { const m = MOBS[k], rows = m.body.length + m.legs[0].length, cols = Math.max(...m.body.map((r) => r.length)); return [cols * m.scale * 1.5, rows * m.scale * 1.5]; };   // shown 1.5x, pixels stay sharp
+  mobFrames.zpiglinAngry = MOBS.zpiglin.legs.map((l) => sprite([...MOBS.zpiglin.body, ...l], { ...MOBS.zpiglin.pal, e: "#ff1a1a", P: "#d3463d" }));
+  const mobSize = (k) => { const m = MOBS[k], rows = m.body.length + m.legs[0].length, cols = Math.max(...m.body.map((r) => r.length)); return [cols * 3, rows * 3]; };   // 3 screen pixels per art pixel
 
   /* mob sounds, made with the Web Audio API (no audio files) */
+  const lastVoice = {};
+  let voicesUntil = [];
   function mobSound(kind) {
     const au = A(); if (!au) return;
     const ctx = au.ensure(); if (!ctx) return;
+    // no pile-ups: the same sound can't restart within 0.35 s, and at most 3 animal sounds play at once
+    const nowT = ctx.currentTime;
+    if (nowT - (lastVoice[kind] ?? -9) < 0.35) return;
+    voicesUntil = voicesUntil.filter((e) => e > nowT);
+    if (voicesUntil.length >= 3) return;
+    lastVoice[kind] = nowT;
+    voicesUntil.push(nowT + 1.2);
     const t = ctx.currentTime, out = au.master;
     const noise = (dur) => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; return s; };
     const env = (g, peak, a, dur) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); };
@@ -730,8 +753,8 @@
           if (w.x < 10 || w.x > max) { w.dir *= -1; w.x = Math.max(10, Math.min(max, w.x)); }
           if (!angry && Math.random() < 0.004) w.idle = 50 + Math.random() * 150;
           if (Math.random() < (angry ? 0.01 : 0.002)) w.dir *= -1;
-          w.ft += dt * (angry ? 2 : 1);
-          if (w.ft > 10) {
+          w.ft += w.speed * (angry ? 3.2 : 1) * dt;        // legs move with the distance walked
+          if (w.ft > 5) {
             w.ft = 0; w.frame ^= 1;
             const set = w.kind === "zpiglin" && angry ? mobFrames.zpiglinAngry : mobFrames[w.kind];
             w.el.style.backgroundImage = `url(${set[w.frame]})`;
@@ -739,8 +762,10 @@
         }
         if (w.hop > 0) w.hop = Math.max(0, w.hop - 0.06 * dt);
         const y = (w.hop > 0 ? -Math.sin(w.hop * Math.PI) * 18 : 0) + levY(w, dt);
+        if (w.idle > 0 && !angry && w.frame) { w.frame = 0; w.el.style.backgroundImage = `url(${mobFrames[w.kind][0]})`; }   // stand with feet together
+        const breathe = w.idle > 0 && !angry && !w.hop ? 1 + Math.sin(now / 520 + w.x) * 0.015 : 1;
         w.el.style.left = w.x + "px";
-        w.el.style.transform = `translateY(${y}px) scaleX(${w.dir})`;
+        w.el.style.transform = `translateY(${y}px) scaleX(${w.dir}) scaleY(${breathe.toFixed(3)})`;
       });
       requestAnimationFrame(tick);
     })(last);
@@ -759,6 +784,7 @@
       s.flying = true; s.dir = Math.random() < 0.5 ? 1 : -1; s.frames = frames;
       s.x = s.dir > 0 ? -100 : innerWidth + 100; s.y0 = 80 + Math.random() * innerHeight * 0.3; s.t = 0;
       el.style.display = "block";
+      requestAnimationFrame(loop);                  // the loop only runs while it is in the sky
     };
     setInterval(launch, every);
     document.addEventListener("click", (e) => { if (e.target.closest("#dims")) setTimeout(launch, 1600); });
@@ -773,7 +799,7 @@
       s.caught = true;
       onCatch(e, s, flyAway);
     });
-    (function loop() {
+    function loop() {
       if (s.flying) {
         if (++s.ft > 12) { s.ft = 0; s.f ^= 1; el.style.backgroundImage = `url(${s.frames[s.f]})`; }
         if (!s.caught) {
@@ -782,9 +808,9 @@
           el.style.transform = `translate(${s.x}px, ${s.y}px) scaleX(${s.dir})`;
           if (s.x < -140 || s.x > innerWidth + 140 || dimension !== dim) { s.flying = false; el.style.display = "none"; }
         }
+        requestAnimationFrame(loop);
       }
-      requestAnimationFrame(loop);
-    })();
+    }
   }
 
   function flyers() {
@@ -863,9 +889,9 @@
     ];
     const pal = { h: "#24160e", s: "#c08562", S: "#a26a4b", w: "#ffffff", e: "#2e1d14", m: "#7a3e2e", t: "#3c7dd9", T: "#2c5fa8" };
     const img = new Image();
-    c.width = c.height = 128;                       // 16x16 art, smoothed to 128x128
-    img.onload = () => { const g = c.getContext("2d"); g.clearRect(0, 0, 128, 128); g.drawImage(img, 0, 0, 128, 128); };
-    img.src = sprite(rows, pal, 1);
+    c.width = c.height = 128;                       // 16x16 art, 8x8 screen pixels per art pixel
+    img.onload = () => { const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 128, 128); g.drawImage(img, 0, 0, 128, 128); };
+    img.src = sprite(rows, pal);
     let blink = () => {
       const g = c.getContext("2d");
       g.fillStyle = pal.s; g.fillRect(32, 48, 16, 8); g.fillRect(80, 48, 16, 8);
@@ -874,6 +900,7 @@
     };
     setTimeout(blink, 2000);
     c.addEventListener("click", () => { advancement("👋", "Say Hi", "Poked Ayush's avatar"); });
+    c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.click(); } });
   }
 
   /* hearts & food */
@@ -1173,21 +1200,28 @@
   }
 
   function particles(x, y, colors, n = 14) {
+    if (document.hidden) return;
+    const bits = [];
     for (let i = 0; i < n; i++) {
       const p = document.createElement("div");
       p.className = "particle";
       p.style.background = colors[Math.floor(Math.random() * colors.length)];
       p.style.left = x + "px"; p.style.top = y + "px";
       document.body.appendChild(p);
-      const vx = (Math.random() - 0.5) * 8, vy0 = -Math.random() * 8 - 2;
-      let px = x, py = y, vy = vy0, life = 0;
-      (function step() {
-        life++; vy += 0.45; px += vx; py += vy;
-        p.style.transform = `translate(${px - x}px, ${py - y}px)`;
-        p.style.opacity = 1 - life / 45;
-        if (life < 45) requestAnimationFrame(step); else p.remove();
-      })();
+      bits.push({ p, vx: (Math.random() - 0.5) * 8, vy: -Math.random() * 8 - 2, dx: 0, dy: 0 });
     }
+    let life = 0;
+    const clear = () => bits.forEach((b) => b.p.remove());
+    const safety = setTimeout(clear, 1500);           // gone even if animation frames stop (tab in the background)
+    (function step() {                                // one loop for the whole burst
+      life++;
+      for (const b of bits) {
+        b.vy += 0.45; b.dx += b.vx; b.dy += b.vy;
+        b.p.style.transform = `translate(${b.dx}px, ${b.dy}px)`;
+        b.p.style.opacity = 1 - life / 45;
+      }
+      if (life < 45) requestAnimationFrame(step); else { clearTimeout(safety); clear(); }
+    })();
   }
 
   let exploding = false;
